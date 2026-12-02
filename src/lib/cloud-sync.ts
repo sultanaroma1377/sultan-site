@@ -14,7 +14,7 @@ function creds(): { username: string; password: string } | null {
 
 function snapshot() {
   const s = store.get();
-  return { catalog: { site: s.site, products: s.products, carousel: s.carousel, coupons: s.coupons }, admins: s.admins, sheetSync: s.sheetSync };
+  return { catalog: { site: s.site, products: s.products, carousel: s.carousel, coupons: s.coupons }, admins: s.admins, sheetSync: { ...s.sheetSync, apiKey: "", sheetId: "" } };
 }
 
 async function pushNow() {
@@ -62,7 +62,7 @@ export async function adminSignIn(username: string, password: string) {
   sessionStorage.setItem(CREDS_KEY, JSON.stringify({ username: username.trim(), password }));
   applyingRemote = true;
   try {
-    store.set((s) => ({ ...s, ...(res.admins ? { admins: res.admins } : {}), ...(res.sheetSync ? { sheetSync: res.sheetSync as typeof s.sheetSync } : {}) }));
+    store.set((s) => ({ ...s, ...(res.admins ? { admins: res.admins } : {}), ...(res.sheetSync ? { sheetSync: { ...(res.sheetSync as typeof s.sheetSync), apiKey: s.sheetSync.apiKey, sheetId: s.sheetSync.sheetId } } : {}) }));
   } finally { applyingRemote = false; }
   if (catalogMissing || !res.admins) await pushNow();
   return true;
