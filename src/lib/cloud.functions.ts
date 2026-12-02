@@ -31,7 +31,11 @@ async function checkAdmin(c: Creds) {
 
 /** Public shop content: site details, products, carousel, coupons. */
 export const getCatalog = createServerFn({ method: "GET" }).handler(async () => {
-  return (await readRow("catalog")) as { [k: string]: Json } | null;
+  const catalog = await readRow("catalog");
+  if (!catalog) return null;
+  const priv = await readRow("private");
+  const sync = priv?.sheetSync as { [k: string]: Json } | undefined;
+  return { ...catalog, sizes: (sync?.variants ?? []) as Json, mode: (sync?.mode ?? null) as Json } as { [k: string]: Json };
 });
 
 export const adminLogin = createServerFn({ method: "POST" })

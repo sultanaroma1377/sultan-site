@@ -48,7 +48,8 @@ export async function startCloudSync() {
     const remote = await getCatalog();
     if (!remote) { catalogMissing = true; return; }
     applyingRemote = true;
-    store.set((s) => ({ ...s, ...(remote as object) }));
+    const { sizes, mode, ...rest } = remote as { sizes?: unknown; mode?: unknown; [k: string]: unknown };
+    store.set((s) => ({ ...s, ...(rest as object), ...(Array.isArray(sizes) ? { sheetSync: { ...s.sheetSync, variants: sizes as typeof s.sheetSync.variants, ...(mode ? { mode: mode as typeof s.sheetSync.mode } : {}) } } : {}) }));
   } catch {
     toast.error("Could not load the latest shop content");
   } finally {
