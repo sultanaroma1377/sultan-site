@@ -22,3 +22,6 @@
 - [x] Add G Sheet and Eco mapping checkboxes from the uploaded JSX, with Eco variant settings, and verify both mappings with sample sheet responses.
 - [ ] Refill this remix's empty shop content: products, carousel slides, coupons, footer/site details and Google Sheet API key + Sheet ID.
 - [ ] Restore Google customer sign-in: the hosted backend reports "missing OAuth secret" for Google, so the button fails; needs Google client ID/secret in Auth settings or staff rebinding.
+- [x] Check Cloud setup in this remix: backend healthy, tables protected, Admin saving/read across browsers verified.
+- [x] Bundle the Yuzarsif font with the app so Netlify does not lose the Lovable-hosted asset path; preview download and rendering verified, actual Netlify deployment not available here.
+- [x] Confirm customer email sign-in is enabled and report that Google still lacks its backend OAuth secret; Admin login unchanged.
