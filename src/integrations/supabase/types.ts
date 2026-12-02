@@ -18,15 +18,16 @@ export type Database = {
         Row: {
           auth_user_id: string | null
           created_at: string
-          data: Json
+          data: NonNullable<Json>
           id: string
           password_hash: string
           username: string
         }
+        ComputedFields: never
         Insert: {
           auth_user_id?: string | null
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           id?: string
           password_hash: string
           username: string
@@ -34,7 +35,7 @@ export type Database = {
         Update: {
           auth_user_id?: string | null
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           id?: string
           password_hash?: string
           username?: string
@@ -45,19 +46,20 @@ export type Database = {
         Row: {
           created_at: string
           customer_id: string
-          data: Json
+          data: NonNullable<Json>
           id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           customer_id: string
-          data: Json
+          data: NonNullable<Json>
           id?: string
         }
         Update: {
           created_at?: string
           customer_id?: string
-          data?: Json
+          data?: NonNullable<Json>
           id?: string
         }
         Relationships: [
@@ -72,17 +74,18 @@ export type Database = {
       }
       shop_data: {
         Row: {
-          data: Json
+          data: NonNullable<Json>
           key: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          data?: Json
+          data?: NonNullable<Json>
           key: string
           updated_at?: string
         }
         Update: {
-          data?: Json
+          data?: NonNullable<Json>
           key?: string
           updated_at?: string
         }
@@ -95,6 +98,7 @@ export type Database = {
           is_admin: boolean
           token_hash: string
         }
+        ComputedFields: never
         Insert: {
           customer_id?: string | null
           expires_at: string
