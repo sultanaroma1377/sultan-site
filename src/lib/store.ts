@@ -48,7 +48,7 @@ function load(): State {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return defaultState;
-    const parsed = { ...defaultState, ...JSON.parse(raw), customers: [], orders: [], currentCustomerId: null };
+    const parsed = { ...defaultState, ...JSON.parse(raw), products: [], customers: [], orders: [], currentCustomerId: null };
     delete parsed.commonProductImage;
     parsed.products = migrateEcoProducts(parsed.products, (parsed.sheetSync.variants ?? []).map((v: EcoVariant) => v.label));
     if (parsed.site?.name === "Maison Fleur") parsed.site = { ...parsed.site, name: "SULTAN AL MISK" };
@@ -67,7 +67,7 @@ export const store = {
       ...cleanShopContent(updated.site, migrateEcoProducts(updated.products, (updated.sheetSync.variants ?? []).map(v => v.label))),
     };
     try {
-      if (typeof window !== "undefined") localStorage.setItem(KEY, JSON.stringify({ ...next, customers: [], orders: [], currentCustomerId: null }));
+      if (typeof window !== "undefined") localStorage.setItem(KEY, JSON.stringify({ ...next, products: [], customers: [], orders: [], currentCustomerId: null }));
     } catch {
       toast.error("Changes could not be saved", { description: "Your browser storage may be full. Try a smaller image or free some space." });
       throw new Error("Browser storage could not save changes");
@@ -94,7 +94,7 @@ export function useStore<T>(selector: (s: State) => T): T {
 }
 
 /** Product's own image, else the image set for its size (variant label). */
-export function useProductImage(p?: { image?: string; variantLabel?: string }) {
+export function useProductImage(p?: { image?: string; variantLabel?: string; sizeImage?: string }) {
   const variants = useStore((s) => s.sheetSync.variants);
   return productImage(p, variants);
 }

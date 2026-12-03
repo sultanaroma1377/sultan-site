@@ -13,7 +13,9 @@
 - Keep Eco SKUs as individual stored records with parent metadata; group them for browsing while retaining exact SKU IDs in carts, favorites, carousel links and order snapshots.
 - Normalize legacy Eco parent metadata on store hydration and writes using SKU/name size information even without current size settings, so saved sizes cannot revert to separate perfume listings.
 - Save site and sheet settings on change through the shared store; commit browser persistence before notifying subscribers so failed writes cannot appear saved.
-- Shop content (site, products, carousel, coupons) and admin settings are saved online in one locked table via server functions; admin changes push only after a server-checked admin sign-in, so browsers cannot write directly.
+- Storefront reads products and safe storefront settings directly through the generated browser client; product writes target individual rows after server-verified admin credentials, with purchase costs in a separate locked table to prevent public financial disclosure.
+- Diff product writes against the last confirmed snapshot and serialize saves; this prevents unrelated catalog changes and concurrent edits from deleting other SKUs.
+- Do not persist catalog products in browser storage; Cloud is authoritative and embedded size photos can exceed browser quotas.
 - Customer username accounts use server-hashed passwords and opaque HTTP-only sessions in locked tables; customer-owned writes derive identity from the session, never client IDs, so private activity stays isolated.
 - Persist shopping through customer server functions, validate checkout totals against the online catalog, and poll authorized activity for cross-device admin visibility; exclude private customer data from browser persistence.
 - Store reviews by perfume parent identity in order JSON and aggregate once per order; this shares stars and text across sizes while retaining purchased SKU ownership checks.

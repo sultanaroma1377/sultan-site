@@ -69,8 +69,9 @@ export const checkoutCustomer = createServerFn({ method: 'POST' }).inputValidato
   const catalog = await sb.from('shop_data').select('data').eq('key', 'catalog').single();
   if (!customer.data || !catalog.data) throw new Error('Could not load checkout');
   const cart = shopping.parse(customer.data.data);
-  const shop = catalog.data.data as unknown as { products: import('./types').Product[]; coupons: { code: string; minAmount: number; discount: number }[] };
-  const items = cart.cart.filter(i => !i.savedForLater).map(i => { const p = shop.products.find(p => p.id === i.productId); if (!p) throw new Error('An item is no longer available'); return snapshotOrderItem(p, i.qty); });
+  const { readCatalogProducts } = await import('./catalog.server');
+  const shop = { ...(catalog.data.data as unknown as { coupons: { code: string; minAmount: number; discount: number }[] }), products: await readCatalogProducts(true) };
+  const items = cart.cart.filter(i => !i.savedForLater).map(i => { const p = shop.products.find(p => p.id === i.productId); if (!p || p.inStock === false) throw new Error('An item is no longer available'); return snapshotOrderItem(p, i.qty); });
   if (!items.length) throw new Error('Your cart is empty');
   const subtotal = items.reduce((sum, i) => sum + i.price * i.qty, 0);
   const coupon = (shop.coupons ?? []).find(c => c.code.trim().toLowerCase() === data.couponCode.trim().toLowerCase() && subtotal >= Number(c.minAmount));
@@ -113,9 +114,8 @@ export const rateOrderItem = createServerFn({ method: 'POST' }).inputValidator(d
   const row = await sb.from('customer_orders').select('data').eq('id', data.orderId).eq('customer_id', session.customer_id ?? '').single();
   if (!row.data) throw new Error('Order not found');
   const cur = row.data.data as unknown as ConfirmedOrder;
-  const catalog = await sb.from('shop_data').select('data').eq('key', 'catalog').single();
-  if (catalog.error) throw new Error('Could not load perfumes');
-  const products = (catalog.data.data as unknown as { products: import('./types').Product[] }).products;
+  const { readCatalogProducts } = await import('./catalog.server');
+  const products = await readCatalogProducts();
   const author = await sb.from('customer_accounts').select('username').eq('id', session.customer_id ?? '').single();
   if (author.error || !author.data) throw new Error('Could not load reviewer');
   const order = saveReview(cur, products, data.productId, data.stars, data.text, author.data.username);
@@ -127,9 +127,9 @@ export const productRatings = createServerFn({ method: 'GET' }).handler(async ()
   const h = await import('./customer.server'); const sb = await h.database();
   const { data, error } = await sb.from('customer_orders').select('data');
   if (error) throw new Error('Could not load ratings');
-  const catalog = await sb.from('shop_data').select('data').eq('key', 'catalog').single();
-  if (catalog.error) throw new Error('Could not load perfumes');
+  const { readCatalogProducts } = await import('./catalog.server');
+  const products = await readCatalogProducts();
   const authors = await sb.from('customer_accounts').select('id,username');
   if (authors.error) throw new Error('Could not load reviewers');
-  return summarizeReviews(data.map(row => row.data as unknown as ConfirmedOrder), (catalog.data.data as unknown as { products: import('./types').Product[] }).products, Object.fromEntries(authors.data.map(author => [author.id, author.username])));
+  return summarizeReviews(data.map(row => row.data as unknown as ConfirmedOrder), products, Object.fromEntries(authors.data.map(author => [author.id, author.username])));
 });

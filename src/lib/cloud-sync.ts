@@ -1,70 +1,108 @@
-import { toast } from "sonner";
-import { store } from "./store";
-import { adminLogin, getCatalog, saveShop } from "./cloud.functions";
+import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
+import { store } from './store';
+import { adminLogin, saveShop } from './cloud.functions';
+import { productChanges, productFromRow, productToRow, type ProductWrite } from './product-catalog';
+import type { Product, SiteSettings, CarouselSlide, Coupon } from './types';
+import type { EcoVariant } from './sheet-mapping';
 
-const CREDS_KEY = "sultan_admin_session";
+const CREDS_KEY = 'sultan_admin_session';
 let applyingRemote = false;
 let started = false;
-let catalogMissing = false;
+let loaded = false;
+let saving = false;
+let dirty = false;
+let baseline: ProductWrite[] = [];
+let initialLoad: Promise<void> | undefined;
 let timer: ReturnType<typeof setTimeout> | undefined;
-
 function creds(): { username: string; password: string } | null {
-  try { return JSON.parse(sessionStorage.getItem(CREDS_KEY) ?? "null"); } catch { return null; }
+  try { return JSON.parse(sessionStorage.getItem(CREDS_KEY) ?? 'null'); } catch { return null; }
 }
-
 function snapshot() {
   const s = store.get();
-  return { catalog: { site: s.site, products: s.products, carousel: s.carousel, coupons: s.coupons }, admins: s.admins, sheetSync: { ...s.sheetSync, apiKey: "", sheetId: "" } };
+  return { catalog: { site: s.site, carousel: s.carousel, coupons: s.coupons }, admins: s.admins,
+    sheetSync: { ...s.sheetSync, apiKey: '', sheetId: '' },
+    rows: s.products.map((p, i) => productToRow(p, s.sheetSync.variants ?? [], i)) };
 }
-
 async function pushNow() {
   const c = creds();
-  if (!c) return;
+  if (!c || !loaded || saving) return;
+  saving = true;
+  dirty = false;
+  const next = snapshot();
   try {
-    await saveShop({ data: { creds: c, ...snapshot() } as never });
-    catalogMissing = false;
+    await saveShop({ data: { creds: c, catalog: next.catalog, admins: next.admins, sheetSync: next.sheetSync, productChanges: productChanges(baseline, next.rows) } as never });
+    baseline = next.rows;
   } catch {
-    toast.error("Changes not saved online", { description: "Check your connection and try again." });
+    toast.error('Changes not saved online', { description: 'Check your connection and try again.' });
+  } finally {
+    saving = false;
+    if (dirty) schedulePush();
   }
 }
+function schedulePush() { dirty = true; clearTimeout(timer); timer = setTimeout(() => void pushNow(), 700); }
 
-function schedulePush() {
-  clearTimeout(timer);
-  timer = setTimeout(pushNow, 700);
+/** Public reads never depend on customer sessions, admin credentials or Sheets. */
+export async function loadPublicProducts() {
+  const products: Product[] = [];
+  // Small pages avoid database timeouts for legacy embedded size photos.
+  for (let offset = 0; ; offset += 50) {
+    let result = await supabase.from('products').select('*').order('sort_order').order('id').range(offset, offset + 49);
+    for (let attempt = 0; result.error && attempt < 2; attempt++) {
+      await new Promise(resolve => setTimeout(resolve, 300 * (attempt + 1)));
+      result = await supabase.from('products').select('*').order('sort_order').order('id').range(offset, offset + 49);
+    }
+    const { data, error } = result;
+    if (error) throw error;
+    products.push(...data.map(productFromRow));
+    if (data.length < 50) break;
+  }
+  return products;
 }
-
-/** Load shop content from Lovable Cloud and keep admin edits saved online. */
+async function loadStorefront() {
+  // Independent requests: failure to load shop details cannot hide the products.
+  const [products, settings] = await Promise.allSettled([
+    loadPublicProducts(),
+    supabase.from('storefront_settings').select('data').eq('key', 'catalog').maybeSingle().then(({ data, error }) => { if (error) throw error; return data?.data; }),
+  ]);
+  applyingRemote = true;
+  try {
+    const remote = settings.status === 'fulfilled' ? settings.value as unknown as { site?: SiteSettings; carousel?: CarouselSlide[]; coupons?: Coupon[]; sizes?: { label: string; image?: string }[] } | null : null;
+    store.set(s => ({ ...s,
+      ...(products.status === 'fulfilled' ? { products: products.value } : {}),
+      ...(remote?.site ? { site: remote.site } : {}), ...(remote?.carousel ? { carousel: remote.carousel } : {}), ...(remote?.coupons ? { coupons: remote.coupons } : {}),
+      ...(remote?.sizes ? { sheetSync: { ...s.sheetSync, variants: remote.sizes.map(v => ({ label: v.label, oilMl: 0, packagingCost: 0, ...(v.image ? { image: v.image } : {}) })) } } : {}),
+    }));
+    if (products.status === 'fulfilled') { baseline = snapshot().rows; loaded = true; }
+  } finally { applyingRemote = false; }
+  if (products.status === 'rejected') toast.error('Could not load the latest shop content');
+}
 export async function startCloudSync() {
-  if (started || typeof window === "undefined") return;
+  if (started || typeof window === 'undefined') return;
   started = true;
-  let last = snapshot();
+  let last = '';
   store.subscribe(() => {
-    const next = snapshot();
-    const changed = next.catalog.site !== last.catalog.site || next.catalog.products !== last.catalog.products || next.catalog.carousel !== last.catalog.carousel || next.catalog.coupons !== last.catalog.coupons || next.admins !== last.admins || next.sheetSync !== last.sheetSync;
-    last = next;
+    const next = JSON.stringify(snapshot());
+    const changed = next !== last; last = next;
     if (changed && !applyingRemote && creds()) schedulePush();
   });
-  try {
-    const remote = await getCatalog();
-    if (!remote) { catalogMissing = true; return; }
-    applyingRemote = true;
-    const { sizes, mode, ...rest } = remote as { sizes?: unknown; mode?: unknown; [k: string]: unknown };
-    store.set((s) => ({ ...s, ...(rest as object), ...(Array.isArray(sizes) ? { sheetSync: { ...s.sheetSync, variants: sizes as typeof s.sheetSync.variants, ...(mode ? { mode: mode as typeof s.sheetSync.mode } : {}) } } : {}) }));
-  } catch {
-    toast.error("Could not load the latest shop content");
-  } finally {
-    applyingRemote = false;
-  }
+  window.addEventListener('online', () => { if (!loaded) void loadStorefront(); else if (creds()) void pushNow(); });
+  initialLoad = loadStorefront();
+  await initialLoad;
 }
-
 export async function adminSignIn(username: string, password: string) {
+  await initialLoad;
   const res = await adminLogin({ data: { username, password } });
   if (!res.ok) return false;
+  clearTimeout(timer);
   sessionStorage.setItem(CREDS_KEY, JSON.stringify({ username: username.trim(), password }));
   applyingRemote = true;
   try {
-    store.set((s) => ({ ...s, ...(res.admins ? { admins: res.admins } : {}), ...(res.sheetSync ? { sheetSync: { ...(res.sheetSync as typeof s.sheetSync), apiKey: s.sheetSync.apiKey, sheetId: s.sheetSync.sheetId } } : {}) }));
+    store.set(s => ({ ...s, products: res.products,
+      ...(res.admins ? { admins: res.admins } : {}),
+      ...(res.sheetSync ? { sheetSync: { ...(res.sheetSync as unknown as typeof s.sheetSync), apiKey: s.sheetSync.apiKey, sheetId: s.sheetSync.sheetId } } : {}),
+    }));
+    baseline = snapshot().rows; loaded = true;
   } finally { applyingRemote = false; }
-  if (catalogMissing || !res.admins) await pushNow();
   return true;
 }

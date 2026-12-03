@@ -72,6 +72,79 @@ export type Database = {
           },
         ]
       }
+      product_costs: {
+        Row: {
+          buying_price: number
+          product_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          buying_price?: number
+          product_id: string
+        }
+        Update: {
+          buying_price?: number
+          product_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_costs_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: true
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      products: {
+        Row: {
+          base_name: string | null
+          category: string | null
+          description: string | null
+          id: string
+          image_url: string | null
+          in_stock: boolean
+          name: string
+          parent_id: string | null
+          price: number
+          size_image_url: string | null
+          sort_order: number
+          updated_at: string
+          variant_label: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          base_name?: string | null
+          category?: string | null
+          description?: string | null
+          id: string
+          image_url?: string | null
+          in_stock?: boolean
+          name: string
+          parent_id?: string | null
+          price?: number
+          size_image_url?: string | null
+          sort_order?: number
+          updated_at?: string
+          variant_label?: string | null
+        }
+        Update: {
+          base_name?: string | null
+          category?: string | null
+          description?: string | null
+          id?: string
+          image_url?: string | null
+          in_stock?: boolean
+          name?: string
+          parent_id?: string | null
+          price?: number
+          size_image_url?: string | null
+          sort_order?: number
+          updated_at?: string
+          variant_label?: string | null
+        }
+        Relationships: []
+      }
       shop_data: {
         Row: {
           data: NonNullable<Json>
@@ -121,12 +194,31 @@ export type Database = {
           },
         ]
       }
+      storefront_settings: {
+        Row: {
+          data: NonNullable<Json>
+          key: string
+        }
+        ComputedFields: never
+        Insert: {
+          data?: NonNullable<Json>
+          key: string
+        }
+        Update: {
+          data?: NonNullable<Json>
+          key?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      apply_product_changes: {
+        Args: { removed_ids: string[]; upserts: Json }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never

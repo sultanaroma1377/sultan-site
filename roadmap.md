@@ -1,4 +1,6 @@
 # Tasks
+- [x] Migrate 270 catalog SKUs and images to public product rows; direct public reads work without customer/server requests; admin add/edit/delete, desktop/mobile photos and 27 regression tests pass. Checkout and review readers use product rows; existing orders are unchanged.
+- [ ] Deploy this catalog update on Lovable and Netlify and verify sultanalmisk.com with the new code; blocked on publishing/redeployment access. Netlify requires the same public VITE configuration; admin actions still require the app server.
 - [x] Implement email and Google customer sign-in without changing admin sign-in or existing username access; original Cloud connection and customer/admin isolation tests passed.
 - [x] Remove Admin from customer menu; support individual product photos; auto-dispatch scanned orders; verified with a real checkout before remix.
 - [x] Keep order text readable with glowing borders and add restrained glowing background bubbles; desktop/mobile checks passed before remix.
