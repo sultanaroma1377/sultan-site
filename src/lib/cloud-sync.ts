@@ -1,7 +1,7 @@
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { store } from './store';
-import { adminLogin, saveShop } from './cloud.functions';
+import { adminLogin, saveShop, getAdminProducts } from './cloud.functions';
 import { productChanges, productFromRow, productToRow, type ProductWrite } from './product-catalog';
 import type { Product, SiteSettings, CarouselSlide, Coupon } from './types';
 import type { EcoVariant } from './sheet-mapping';
@@ -69,6 +69,7 @@ async function loadStorefront() {
   try {
     const remote = settings.status === 'fulfilled' ? settings.value as unknown as { site?: SiteSettings; carousel?: CarouselSlide[]; coupons?: Coupon[]; sizes?: { label: string; image?: string }[] } | null : null;
     store.set(s => ({ ...s,
+      catalogStatus: products.status === 'fulfilled' ? 'ready' : 'error',
       ...(products.status === 'fulfilled' ? { products: products.value } : {}),
       ...(remote?.site ? { site: remote.site } : {}), ...(remote?.carousel ? { carousel: remote.carousel } : {}), ...(remote?.coupons ? { coupons: remote.coupons } : {}),
       ...(remote?.sizes ? { sheetSync: { ...s.sheetSync, variants: remote.sizes.map(v => ({ label: v.label, oilMl: 0, packagingCost: 0, ...(v.image ? { image: v.image } : {}) })) } } : {}),
@@ -91,18 +92,23 @@ export async function startCloudSync() {
   await initialLoad;
 }
 export async function adminSignIn(username: string, password: string) {
-  await initialLoad;
   const res = await adminLogin({ data: { username, password } });
   if (!res.ok) return false;
   clearTimeout(timer);
   sessionStorage.setItem(CREDS_KEY, JSON.stringify({ username: username.trim(), password }));
   applyingRemote = true;
   try {
-    store.set(s => ({ ...s, products: res.products,
+    store.set(s => ({ ...s, catalogStatus: "loading",
       ...(res.admins ? { admins: res.admins } : {}),
       ...(res.sheetSync ? { sheetSync: { ...(res.sheetSync as unknown as typeof s.sheetSync), apiKey: s.sheetSync.apiKey, sheetId: s.sheetSync.sheetId } } : {}),
     }));
-    baseline = snapshot().rows; loaded = true;
   } finally { applyingRemote = false; }
+  void (async () => {
+    await initialLoad;
+    const products = await getAdminProducts();
+    applyingRemote = true;
+    try { store.set(s => ({ ...s, products, catalogStatus: 'ready' })); baseline = snapshot().rows; loaded = true; }
+    finally { applyingRemote = false; }
+  })().catch(() => toast.error('Could not load admin products'));
   return true;
 }

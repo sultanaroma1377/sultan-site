@@ -7,6 +7,7 @@ import { cleanShopContent } from "./shop-content";
 import { productImage } from './product-image';
 
 type State = {
+  catalogStatus: "loading" | "ready" | "error";
   site: SiteSettings;
   admins: Admin[];
   products: Product[];
@@ -21,6 +22,7 @@ type State = {
 const KEY = "perfume_app_v1";
 
 const defaultState: State = {
+  catalogStatus: "loading",
   site: {
     name: "SULTAN AL MISK",
     tagline: "",
@@ -30,7 +32,7 @@ const defaultState: State = {
     address: "",
     phone: "",
   },
-  admins: [{ username: "aaa", password: "aaa" }],
+  admins: [],
   products: [],
   customers: [],
   currentCustomerId: null,
@@ -48,7 +50,7 @@ function load(): State {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return defaultState;
-    const parsed = { ...defaultState, ...JSON.parse(raw), products: [], customers: [], orders: [], currentCustomerId: null };
+    const parsed = { ...defaultState, ...JSON.parse(raw), catalogStatus: "loading", products: [], customers: [], orders: [], currentCustomerId: null };
     delete parsed.commonProductImage;
     parsed.products = migrateEcoProducts(parsed.products, (parsed.sheetSync.variants ?? []).map((v: EcoVariant) => v.label));
     if (parsed.site?.name === "Maison Fleur") parsed.site = { ...parsed.site, name: "SULTAN AL MISK" };

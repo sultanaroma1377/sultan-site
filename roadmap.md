@@ -1,4 +1,6 @@
 # Tasks
+- [ ] Speed up catalog and admin login; show product skeletons until reads finish, remove Google login and default admin credentials from the sign-in card, and persist admin credentials securely online.
+- [ ] Add Gmail-only email-code verification before username/password registration and protected Admin email settings; requires a verified sending connection or supported SMTP delivery.
 - [x] Migrate 270 catalog SKUs and images to public product rows; direct public reads work without customer/server requests; admin add/edit/delete, desktop/mobile photos and 27 regression tests pass. Checkout and review readers use product rows; existing orders are unchanged.
 - [ ] Deploy this catalog update on Lovable and Netlify and verify sultanalmisk.com with the new code; blocked on publishing/redeployment access. Netlify requires the same public VITE configuration; admin actions still require the app server.
 - [x] Implement email and Google customer sign-in without changing admin sign-in or existing username access; original Cloud connection and customer/admin isolation tests passed.
