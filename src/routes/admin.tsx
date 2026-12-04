@@ -14,6 +14,7 @@ import { refreshAdminActivity } from "@/lib/customer-sync";
 import { updateCustomerOrder } from "@/lib/customer.functions";
 import { adminSignIn } from "@/lib/cloud-sync";
 import { createDispatchScanner } from "@/lib/dispatch-scanner";
+import { EmailSettings } from "@/components/EmailSettings";
 import { ProfitDashboard } from "@/components/ProfitDashboard";
 
 function shrinkImage(file: File, max = 900): Promise<string> {
@@ -41,6 +42,7 @@ function AdminPage() {
   const [u, setU] = useState("");
   const [p, setP] = useState("");
   const [err, setErr] = useState("");
+  const [loggingIn, setLoggingIn] = useState(false);
   useEffect(() => {
     if (!authed) return;
     let failed = false;
@@ -54,17 +56,16 @@ function AdminPage() {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            setErr("");
-            adminSignIn(u, p).then((ok) => ok ? setAuthed(true) : setErr("Invalid credentials")).catch(() => setErr("Could not reach the server. Try again."));
+            setErr(""); setLoggingIn(true);
+            adminSignIn(u, p).then((ok) => ok ? setAuthed(true) : setErr("Invalid credentials")).catch(() => setErr("Could not reach the server. Try again.")).finally(() => setLoggingIn(false));
           }}
           className="w-full max-w-sm space-y-4 rounded-lg border bg-card p-8 shadow-sm"
         >
           <h1 className="font-serif text-3xl">Admin</h1>
-          <p className="text-sm text-muted-foreground">Default: aaa / aaa</p>
           <input className="w-full rounded-md border bg-background px-3 py-2 text-sm" placeholder="Username" value={u} onChange={(e) => setU(e.target.value)} />
           <input className="w-full rounded-md border bg-background px-3 py-2 text-sm" type="password" placeholder="Password" value={p} onChange={(e) => setP(e.target.value)} />
           {err && <p className="text-sm text-destructive">{err}</p>}
-          <Button type="submit" className="w-full">Login</Button>
+          <Button type="submit" className="w-full" disabled={loggingIn}>{loggingIn ? "Signing in…" : "Login"}</Button>
         </form>
       </div>
     );
@@ -89,6 +90,7 @@ function AdminPage() {
             <TabsTrigger value="coupons">Coupons</TabsTrigger>
             <TabsTrigger value="orders">Confirmed orders</TabsTrigger>
             <TabsTrigger value="profit">Profit analysis</TabsTrigger>
+            <TabsTrigger value="email">Email settings</TabsTrigger>
           </TabsList>
           <TabsContent value="site"><SiteTab /></TabsContent>
           <TabsContent value="products"><ProductsTab /></TabsContent>
@@ -98,6 +100,7 @@ function AdminPage() {
           <TabsContent value="coupons"><CouponsTab /></TabsContent>
           <TabsContent value="orders"><OrdersTab /></TabsContent>
           <TabsContent value="profit"><ProfitDashboard /></TabsContent>
+          <TabsContent value="email"><EmailSettings /></TabsContent>
         </Tabs>
       </main>
     </div>
@@ -187,6 +190,7 @@ function SiteTab() {
 
 function ProductsTab() {
   const products = useStore((s) => s.products);
+  const catalogStatus = useStore(s => s.catalogStatus);
   const sheetSync = useStore((s) => s.sheetSync);
   const [draft, setDraft] = useState<Omit<Product, "id">>({ name: "", price: 0, description: "", category: "" });
   const [editing, setEditing] = useState<string | null>(null);
@@ -198,6 +202,7 @@ function ProductsTab() {
   const updateVariant = (index: number, patch: Partial<EcoVariant>) => setSync(s => ({ ...s, variants: (s.variants ?? []).map((v, i) => i === index ? { ...v, ...patch } : v) }));
 
   const save = () => {
+    if (catalogStatus !== "ready") return;
     if (!draft.name) return;
     if (editing) {
       store.set((s) => ({ ...s, products: s.products.map((p) => p.id === editing ? { ...p, ...draft } : p) }));
@@ -279,7 +284,7 @@ function ProductsTab() {
           <textarea className="rounded-md border bg-background px-3 py-2 text-sm md:col-span-2" placeholder="Description" value={draft.description ?? ""} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />
         </div>
         <div className="mt-3 flex gap-2">
-          <Button onClick={save}>{editing ? "Update" : "Add"}</Button>
+          <Button disabled={catalogStatus !== "ready"} onClick={save}>{editing ? "Update" : "Add"}</Button>
           {editing && <Button variant="ghost" onClick={() => { setEditing(null); setDraft({ name: "", price: 0, description: "", category: "" }); }}>Cancel</Button>}
         </div>
       </Card>

@@ -60,8 +60,9 @@ export const saveShop = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { assertWriteOrigin } = await import('./customer.server');
     await assertWriteOrigin();
-    const { ok, priv } = await checkAdmin(data.creds);
-    if (!ok) throw new Error("Not allowed");
+    const { requireSession } = await import('./customer.server');
+    await requireSession(true);
+    const priv = await readRow('private');
     const sb = await db();
     const { storeCatalogImages } = await import('./catalog-media.server');
     data = { ...data, productChanges: { ...data.productChanges, upserts: await storeCatalogImages(data.productChanges.upserts) as typeof data.productChanges.upserts }, catalog: await storeCatalogImages(data.catalog) as typeof data.catalog, sheetSync: await storeCatalogImages(data.sheetSync) as typeof data.sheetSync };
@@ -94,11 +95,12 @@ export const getAdminProducts = createServerFn({ method: 'GET' }).handler(async 
 export const optimizeCatalogPhotos = createServerFn({ method: 'POST' }).handler(async () => {
   const h = await import('./customer.server'); await h.assertWriteOrigin(); await h.requireSession(true);
   const sb = await db(); const { storeCatalogImages } = await import('./catalog-media.server');
+  const cache = new Map<string, string>();
   const priv = await readRow('private');
-  if (priv) await writeRow('private', await storeCatalogImages(priv));
+  if (priv) await writeRow('private', await storeCatalogImages(priv, cache));
   const settings = await sb.from('storefront_settings').select('*').eq('key', 'catalog').single();
   if (settings.error) throw new Error('Could not load shop settings');
-  const safe = await storeCatalogImages(settings.data.data);
+  const safe = await storeCatalogImages(settings.data.data, cache);
   const updated = await sb.from('storefront_settings').update({ data: safe as never }).eq('key', 'catalog');
   if (updated.error) throw new Error('Could not update photos');
   let count = 0;
@@ -107,7 +109,7 @@ export const optimizeCatalogPhotos = createServerFn({ method: 'POST' }).handler(
     if (rows.error) throw new Error('Could not load photos');
     for (const row of rows.data) {
       if (!row.image_url?.startsWith('data:') && !row.size_image_url?.startsWith('data:')) continue;
-      const next = await storeCatalogImages({ image_url: row.image_url, size_image_url: row.size_image_url });
+      const next = await storeCatalogImages({ image_url: row.image_url, size_image_url: row.size_image_url }, cache);
       const saved = await sb.from('products').update(next as never).eq('id', row.id);
       if (saved.error) throw new Error('Could not update photo');
       count++;

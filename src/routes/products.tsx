@@ -24,6 +24,7 @@ export const Route = createFileRoute("/products")({
 
 function ProductsPage() {
   const products = useStore((s) => s.products);
+  const status = useStore(s => s.catalogStatus);
   const { q } = Route.useSearch();
   const navigate = useNavigate();
 
@@ -51,12 +52,13 @@ function ProductsPage() {
       <section className="mx-auto max-w-6xl px-4 py-10 md:px-6">
         <h1 className="mb-8 font-serif text-3xl">Our Perfumes</h1>
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4 lg:gap-6">
-          {filtered.map(group => {
+          {status === 'loading' ? Array.from({ length: 8 }, (_, i) => <div key={i} role="status" aria-label="Loading perfume" className="aspect-[3/4] animate-pulse rounded-lg border bg-card motion-reduce:animate-none"><div className="h-2/3 bg-muted"/><div className="space-y-3 p-4"><div className="h-4 w-3/4 rounded bg-muted"/><div className="h-3 w-1/2 rounded bg-muted"/><div className="h-4 w-1/3 rounded bg-muted"/></div></div>) : filtered.map(group => {
             const p = group[0];
             return p ? <ProductCard key={p.parentId ?? p.id} product={p} variants={group} /> : null;
           })}
         </div>
-        {filtered.length === 0 && <p className="py-20 text-center text-muted-foreground">No perfumes match your search.</p>}
+        {status === 'ready' && filtered.length === 0 && <p className="py-20 text-center text-muted-foreground">No perfumes match your search.</p>}
+        {status === 'error' && <p role="alert" className="py-20 text-center text-destructive">Could not load perfumes. Please refresh to try again.</p>}
       </section>
 
       <UserFooter />
