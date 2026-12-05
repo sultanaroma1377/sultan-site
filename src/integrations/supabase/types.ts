@@ -213,6 +213,22 @@ export type Database = {
         }
         Relationships: []
       }
+      user_roles: {
+        Row: {
+          role: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          role: string
+          user_id: string
+        }
+        Update: {
+          role?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -221,6 +237,30 @@ export type Database = {
       apply_product_changes: {
         Args: { removed_ids: string[]; upserts: Json }
         Returns: undefined
+      }
+      checkout_order: { Args: { request: Json }; Returns: Json }
+      connect_customer: { Args: Record<PropertyKey, never>; Returns: Json }
+      has_role: { Args: { _role: string; _user_id: string }; Returns: boolean }
+      list_admins: { Args: Record<PropertyKey, never>; Returns: Json }
+      manage_admin: {
+        Args: { admin_email: string; grant_access: boolean }
+        Returns: undefined
+      }
+      public_product_reviews: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      read_customer_orders: { Args: Record<PropertyKey, never>; Returns: Json }
+      safe_customer_order: { Args: { value: Json }; Returns: Json }
+      set_customer_username: { Args: { new_username: string }; Returns: string }
+      submit_order_review: {
+        Args: {
+          order_id: string
+          product_id: string
+          review_text: string
+          stars: number
+        }
+        Returns: Json
       }
     }
     Enums: {

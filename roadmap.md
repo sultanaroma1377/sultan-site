@@ -1,31 +1,7 @@
-# Tasks
-- [ ] Speed up catalog and admin login; show product skeletons until reads finish, remove Google login and default admin credentials from the sign-in card, and persist admin credentials securely online.
-- [ ] Add Gmail-only email-code verification before username/password registration and protected Admin email settings; requires a verified sending connection or supported SMTP delivery.
-- [x] Migrate 270 catalog SKUs and images to public product rows; direct public reads work without customer/server requests; admin add/edit/delete, desktop/mobile photos and 27 regression tests pass. Checkout and review readers use product rows; existing orders are unchanged.
-- [ ] Deploy this catalog update on Lovable and Netlify and verify sultanalmisk.com with the new code; blocked on publishing/redeployment access. Netlify requires the same public VITE configuration; admin actions still require the app server.
-- [x] Implement email and Google customer sign-in without changing admin sign-in or existing username access; original Cloud connection and customer/admin isolation tests passed.
-- [x] Remove Admin from customer menu; support individual product photos; auto-dispatch scanned orders; verified with a real checkout before remix.
-- [x] Keep order text readable with glowing borders and add restrained glowing background bubbles; desktop/mobile checks passed before remix.
-- [x] Recheck this remix's Cloud tables, email/Google provider settings, admin sign-in, product save/read across browsers and customer sign-in form; Google OAuth secret is still missing, so Google sign-in cannot start.
-- [x] Remove preset shop content from code and use gold/emerald site-name colors without deleting saved shop content.
-- [x] Apply the requested app-wide luxury light/dark theme; desktop/mobile switching, reload persistence, menu controls, Cloud save/read across browsers and 24 regression tests pass.
-- [x] Simplify customer order summaries and reveal details with a vertical confirmed/accepted/dispatched stepper; verified on desktop/mobile with a real order before remix.
-- [ ] Show verified customer usernames on new and existing reviews.
-- [ ] Add Admin profit analysis based on the uploaded dashboard, saved adjustments and historical item costs; verify calculations and available flows.
-- [x] Put recipient above sender on printed labels, add saved optional receiver WhatsApp numbers, and fix review-window contrast; sample PDF, desktop/mobile dialog and receiver tests pass.
-- [x] Verify WhatsApp checkout persistence through a real order; saved number read back in customer orders before remix.
-- [x] Replace camera dispatch with external scanner input; scanner parsing regression tests pass.
-- [x] Add submitted star-and-text reviews shared across perfume variants; rule tests and desktop/mobile product display pass.
-- [ ] Verify review submission end-to-end after the new remix's Cloud setup is checked; real checkout and automatic dispatch passed before remix.
-- [x] Add secure online customer accounts and customer activity in Admin.
-- [x] Add account details/password change and customer orders pages.
-- [x] Add previous receiver choices at checkout and verify the full customer/admin flow.
-- [x] Group Eco sizes beneath each perfume with size-specific cart, favorite and share actions.
-- [x] Save Eco settings and site edits automatically; verify reload persistence and shopping flow.
-- [x] Apply uploaded Yuzarsif font to the business name.
-- [x] Add G Sheet and Eco mapping checkboxes from the uploaded JSX, with Eco variant settings, and verify both mappings with sample sheet responses.
-- [ ] Refill this remix's empty shop content: products, carousel slides, coupons, footer/site details and Google Sheet API key + Sheet ID.
-- [ ] Restore Google customer sign-in: the hosted backend reports "missing OAuth secret" for Google, so the button fails; needs Google client ID/secret in Auth settings or staff rebinding.
-- [x] Check Cloud setup in this remix: backend healthy, tables protected, Admin saving/read across browsers verified.
-- [x] Bundle the Yuzarsif font with the app so Netlify does not lose the Lovable-hosted asset path; preview download and rendering verified, actual Netlify deployment not available here.
-- [x] Confirm customer email sign-in is enabled and report that Google still lacks its backend OAuth secret; Admin login unchanged.
+# Netlify browser-only migration
+- [ ] Replace all application server calls with public-client Auth, RLS queries and database RPCs.
+- [ ] Secure admin roles, customer data, checkout totals, public reviews and media uploads.
+- [ ] Configure static Netlify delivery and retain bundled fonts.
+- [ ] Verify customer and admin flows and authorization regression tests.
+- [ ] Assign initial admin role after the owner supplies their account email.
+- [ ] Verify live Netlify deployment and OTP delivery; requires redeployment and hosted email template configuration.

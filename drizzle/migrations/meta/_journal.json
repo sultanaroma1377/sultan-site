@@ -22,6 +22,13 @@
       "when": 1796441929503,
       "tag": "0002_narrow_storefront_settings_policy",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796443977944,
+      "tag": "0003_browser_auth_rls_checkout",
+      "breakpoints": true
     }
   ]
 }
