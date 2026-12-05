@@ -166,6 +166,7 @@ export type Database = {
       }
       shop_sessions: {
         Row: {
+          admin_username: string | null
           customer_id: string | null
           expires_at: string
           is_admin: boolean
@@ -173,12 +174,14 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          admin_username?: string | null
           customer_id?: string | null
           expires_at: string
           is_admin?: boolean
           token_hash: string
         }
         Update: {
+          admin_username?: string | null
           customer_id?: string | null
           expires_at?: string
           is_admin?: boolean

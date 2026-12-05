@@ -45,7 +45,7 @@ export const adminLogin = createServerFn({ method: "POST" })
     const { ok, priv } = await checkAdmin(data);
     if (!ok) return { ok: false as const };
     const { issueSession } = await import('./customer.server');
-    await issueSession(null, true);
+    await issueSession(null, true, data.username.trim());
     return { ok: true as const, admins: ((priv?.admins as unknown as Admin[] | undefined) ?? []).map(a => ({ username: a.username, password: "" })), sheetSync: (priv?.sheetSync as { [k: string]: Json } | undefined) ?? null };
   });
 
@@ -81,6 +81,10 @@ export const saveShop = createServerFn({ method: "POST" })
     }));
     if (!admins.length) throw new Error('At least one admin is required');
     await writeRow("private", { admins, sheetSync });
+    const kept = admins.map(a => a.username);
+    const revoke = sb.from('shop_sessions').delete().eq('is_admin', true);
+    const revoked = await (kept.length ? revoke.not('admin_username', 'in', `(${kept.map(u => `"${u.replace(/"/g, '')}"`).join(',')})`) : revoke);
+    if (revoked.error) throw new Error('Admin access not updated');
     const variants = Array.isArray(sheetSync['variants']) ? sheetSync['variants'] : [];
     const sizes = variants.map(v => { const size = v as { [k: string]: Json }; return { label: size['label'], image: size['image'] ?? null }; });
     const published = await sb.from('storefront_settings').upsert({ key: 'catalog', data: { site: catalog['site'], carousel: catalog['carousel'], coupons: catalog['coupons'], sizes } as never });
