@@ -26,6 +26,7 @@ export const Route = createFileRoute("/product/$id")({
 function ProductPage() {
   const { id } = Route.useParams();
   const products = useStore(s => s.products);
+  const catalogStatus = useStore(s => s.catalogStatus);
   const initial = products.find(p => p.id === id);
   const [selection, setSelection] = useState<{ routeId: string; sku: string } | null>(null);
   const variants = initial ? products.filter(p => initial.parentId ? p.parentId === initial.parentId : p.id === initial.id) : [];
@@ -55,7 +56,9 @@ function ProductPage() {
     <div className="relative min-h-screen">
       <UserHeader />
       <main className="mx-auto max-w-5xl px-4 py-10 md:px-6">
-        {!product ? (
+        {!product && catalogStatus === 'loading' ? (
+          <div role="status" aria-label="Loading perfume" className="mx-auto aspect-[3/4] max-w-sm animate-pulse rounded-lg border bg-card motion-reduce:animate-none" />
+        ) : !product ? (
           <div className="py-24 text-center">
             <p className="text-muted-foreground">This perfume is no longer available.</p>
             <Link to="/products" search={{ q: "" }} className="mt-4 inline-block text-primary hover:underline">
