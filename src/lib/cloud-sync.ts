@@ -43,7 +43,7 @@ async function pushNow() {
 function schedulePush() { dirty = true; clearTimeout(timer); timer = setTimeout(() => void pushNow(), 700); }
 
 /** Public reads never depend on customer sessions, admin credentials or Sheets. */
-export async function loadPublicProducts() {
+export async function loadPublicProducts(onPage?: (soFar: Product[]) => void) {
   const products: Product[] = [];
   // Small pages avoid database timeouts for legacy embedded size photos.
   for (let offset = 0; ; offset += 50) {
@@ -55,6 +55,7 @@ export async function loadPublicProducts() {
     const { data, error } = result;
     if (error) throw error;
     products.push(...data.map(productFromRow));
+    onPage?.([...products]);
     if (data.length < 50) break;
   }
   return products;
@@ -62,7 +63,11 @@ export async function loadPublicProducts() {
 async function loadStorefront() {
   // Independent requests: failure to load shop details cannot hide the products.
   const [products, settings] = await Promise.allSettled([
-    loadPublicProducts(),
+    loadPublicProducts(soFar => {
+      // Show each page as it arrives; catalog stays 'loading' so writes wait for the full list.
+      applyingRemote = true;
+      try { store.set(s => ({ ...s, products: soFar })); } finally { applyingRemote = false; }
+    }),
     supabase.from('storefront_settings').select('data').eq('key', 'catalog').maybeSingle().then(({ data, error }) => { if (error) throw error; return data?.data; }),
   ]);
   applyingRemote = true;

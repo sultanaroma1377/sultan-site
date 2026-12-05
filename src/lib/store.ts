@@ -2,7 +2,6 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import type { Admin, CarouselSlide, ConfirmedOrder, Coupon, Customer, Product, SiteSettings } from "./types";
 import type { EcoVariant, SheetMode } from "./sheet-mapping";
 import { migrateEcoProducts } from "./product-groups";
-import { toast } from "sonner";
 import { cleanShopContent } from "./shop-content";
 import { productImage } from './product-image';
 
@@ -69,10 +68,10 @@ export const store = {
       ...cleanShopContent(updated.site, migrateEcoProducts(updated.products, (updated.sheetSync.variants ?? []).map(v => v.label))),
     };
     try {
-      if (typeof window !== "undefined") localStorage.setItem(KEY, JSON.stringify({ ...next, products: [], customers: [], orders: [], currentCustomerId: null }));
+      // Cloud is authoritative; the browser copy drops embedded photos so it never fills storage.
+      if (typeof window !== "undefined") localStorage.setItem(KEY, JSON.stringify({ ...next, products: [], customers: [], orders: [], currentCustomerId: null }, (_k, v) => typeof v === "string" && v.startsWith("data:") ? undefined : v));
     } catch {
-      toast.error("Changes could not be saved", { description: "Your browser storage may be full. Try a smaller image or free some space." });
-      throw new Error("Browser storage could not save changes");
+      try { localStorage.removeItem(KEY); } catch { /* storage unavailable */ }
     }
     state = next;
     listeners.forEach((l) => l());

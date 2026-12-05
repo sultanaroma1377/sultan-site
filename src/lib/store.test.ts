@@ -41,3 +41,21 @@ test("site edits and manually added Eco sizes are written to browser storage", a
     else Reflect.deleteProperty(globalThis, "localStorage");
   }
 });
+test("uploaded carousel photos never fill browser storage and still apply", async () => {
+  const data = new Map<string, string>();
+  Object.defineProperty(globalThis, "window", { configurable: true, value: {} });
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: {
+    getItem: (key: string) => data.get(key) ?? null,
+    setItem: (key: string, value: string) => { if (value.length > 5000) throw new Error("QuotaExceededError"); data.set(key, value); },
+    removeItem: (key: string) => data.delete(key),
+  } });
+  try {
+    const { store } = await import("./store");
+    const photo = "data:image/png;base64," + "A".repeat(10000);
+    store.set(s => ({ ...s, carousel: [{ id: "s1", image: photo } as never] }));
+    expect((store.get().carousel[0] as unknown as { image: string }).image).toBe(photo);
+    expect(data.get("perfume_app_v1") ?? "").not.toContain("data:image");
+  } finally {
+    Reflect.deleteProperty(globalThis, "window"); Reflect.deleteProperty(globalThis, "localStorage");
+  }
+});
