@@ -1,0 +1,2 @@
+DROP POLICY IF EXISTS "Public storefront settings" ON public.storefront_settings;
+CREATE POLICY "Public storefront catalog settings" ON public.storefront_settings FOR SELECT TO anon, authenticated USING (key = 'catalog');

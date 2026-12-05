@@ -15,6 +15,13 @@
       "when": 1796441716706,
       "tag": "0001_admin_session_username",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796441929503,
+      "tag": "0002_narrow_storefront_settings_policy",
+      "breakpoints": true
     }
   ]
 }
