@@ -1,0 +1,1 @@
+GRANT EXECUTE ON FUNCTION public.apply_product_changes(jsonb,text[]) TO authenticated;

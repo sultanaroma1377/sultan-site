@@ -36,6 +36,13 @@
       "when": 1796530964066,
       "tag": "0004_remove_public_catalog_photo_read",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796531147381,
+      "tag": "0005_browser_admin_product_saves",
+      "breakpoints": true
     }
   ]
 }
