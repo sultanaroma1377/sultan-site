@@ -1,0 +1,2 @@
+DROP POLICY IF EXISTS "Public catalog photos" ON storage.objects;
+CREATE POLICY "Admins read catalog photos" ON storage.objects FOR SELECT TO authenticated USING (bucket_id = 'catalog-images' AND public.has_role(auth.uid(), 'admin'));

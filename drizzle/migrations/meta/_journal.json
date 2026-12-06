@@ -29,6 +29,13 @@
       "when": 1796443977944,
       "tag": "0003_browser_auth_rls_checkout",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796530964066,
+      "tag": "0004_remove_public_catalog_photo_read",
+      "breakpoints": true
     }
   ]
 }
