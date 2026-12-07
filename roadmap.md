@@ -14,6 +14,6 @@
 - [ ] Verify live OTP-to-session handoff after publishing the Cloud endpoint and deploying Netlify functions.
 
 # Checkout and session update
-- [ ] Add a fixed India country field to delivery addresses.
-- [ ] Add ₹80 shipping to checkout and server-validated order totals.
-- [ ] Verify customer login persists after reopening the site.
+- [x] Add a fixed India country field to delivery addresses.
+- [x] Add ₹80 shipping to checkout and server-validated order totals.
+- [x] Verify customer login persists after reopening the site (mocked account session across a browser restart).
