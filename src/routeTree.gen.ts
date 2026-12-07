@@ -18,6 +18,7 @@ import { Route as FavoritesRouteImport } from './routes/favorites'
 import { Route as OrdersRouteImport } from './routes/orders'
 import { Route as ProductsRouteImport } from './routes/products'
 import { Route as ProductIdRouteImport } from './routes/product.$id'
+import { Route as ApiPublicAdminAccountsRouteImport } from './routes/api/public/admin-accounts'
 import { Route as ApiPublicAdminLoginRouteImport } from './routes/api/public/admin-login'
 import { Route as ApiPublicOtpResetRouteImport } from './routes/api/public/otp-reset'
 import { Route as ApiPublicOtpSessionRouteImport } from './routes/api/public/otp-session'
@@ -67,6 +68,11 @@ const ProductIdRoute = ProductIdRouteImport.update({
   path: '/product/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicAdminAccountsRoute = ApiPublicAdminAccountsRouteImport.update({
+  id: '/api/public/admin-accounts',
+  path: '/api/public/admin-accounts',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicAdminLoginRoute = ApiPublicAdminLoginRouteImport.update({
   id: '/api/public/admin-login',
   path: '/api/public/admin-login',
@@ -93,6 +99,7 @@ export interface FileRoutesByFullPath {
   '/orders': typeof OrdersRoute
   '/products': typeof ProductsRoute
   '/product/$id': typeof ProductIdRoute
+  '/api/public/admin-accounts': typeof ApiPublicAdminAccountsRoute
   '/api/public/admin-login': typeof ApiPublicAdminLoginRoute
   '/api/public/otp-reset': typeof ApiPublicOtpResetRoute
   '/api/public/otp-session': typeof ApiPublicOtpSessionRoute
@@ -107,6 +114,7 @@ export interface FileRoutesByTo {
   '/orders': typeof OrdersRoute
   '/products': typeof ProductsRoute
   '/product/$id': typeof ProductIdRoute
+  '/api/public/admin-accounts': typeof ApiPublicAdminAccountsRoute
   '/api/public/admin-login': typeof ApiPublicAdminLoginRoute
   '/api/public/otp-reset': typeof ApiPublicOtpResetRoute
   '/api/public/otp-session': typeof ApiPublicOtpSessionRoute
@@ -122,6 +130,7 @@ export interface FileRoutesById {
   '/orders': typeof OrdersRoute
   '/products': typeof ProductsRoute
   '/product/$id': typeof ProductIdRoute
+  '/api/public/admin-accounts': typeof ApiPublicAdminAccountsRoute
   '/api/public/admin-login': typeof ApiPublicAdminLoginRoute
   '/api/public/otp-reset': typeof ApiPublicOtpResetRoute
   '/api/public/otp-session': typeof ApiPublicOtpSessionRoute
@@ -138,6 +147,7 @@ export interface FileRouteTypes {
     | '/orders'
     | '/products'
     | '/product/$id'
+    | '/api/public/admin-accounts'
     | '/api/public/admin-login'
     | '/api/public/otp-reset'
     | '/api/public/otp-session'
@@ -152,6 +162,7 @@ export interface FileRouteTypes {
     | '/orders'
     | '/products'
     | '/product/$id'
+    | '/api/public/admin-accounts'
     | '/api/public/admin-login'
     | '/api/public/otp-reset'
     | '/api/public/otp-session'
@@ -166,6 +177,7 @@ export interface FileRouteTypes {
     | '/orders'
     | '/products'
     | '/product/$id'
+    | '/api/public/admin-accounts'
     | '/api/public/admin-login'
     | '/api/public/otp-reset'
     | '/api/public/otp-session'
@@ -181,6 +193,7 @@ export interface RootRouteChildren {
   OrdersRoute: typeof OrdersRoute
   ProductsRoute: typeof ProductsRoute
   ProductIdRoute: typeof ProductIdRoute
+  ApiPublicAdminAccountsRoute: typeof ApiPublicAdminAccountsRoute
   ApiPublicAdminLoginRoute: typeof ApiPublicAdminLoginRoute
   ApiPublicOtpResetRoute: typeof ApiPublicOtpResetRoute
   ApiPublicOtpSessionRoute: typeof ApiPublicOtpSessionRoute
@@ -251,6 +264,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProductIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/admin-accounts': {
+      id: '/api/public/admin-accounts'
+      path: '/api/public/admin-accounts'
+      fullPath: '/api/public/admin-accounts'
+      preLoaderRoute: typeof ApiPublicAdminAccountsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/admin-login': {
       id: '/api/public/admin-login'
       path: '/api/public/admin-login'
@@ -285,6 +305,7 @@ const rootRouteChildren: RootRouteChildren = {
   OrdersRoute: OrdersRoute,
   ProductsRoute: ProductsRoute,
   ProductIdRoute: ProductIdRoute,
+  ApiPublicAdminAccountsRoute: ApiPublicAdminAccountsRoute,
   ApiPublicAdminLoginRoute: ApiPublicAdminLoginRoute,
   ApiPublicOtpResetRoute: ApiPublicOtpResetRoute,
   ApiPublicOtpSessionRoute: ApiPublicOtpSessionRoute,

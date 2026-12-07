@@ -11,7 +11,7 @@ import type { Product, ConfirmedOrder } from "@/lib/types";
 import { mapSheetProducts, mergeSheetProducts, type EcoVariant } from "@/lib/sheet-mapping";
 import { productGroups } from "@/lib/product-groups";
 import { refreshAdminActivity } from "@/lib/customer-sync";
-import { updateCustomerOrder, listAdmins, manageAdmin } from "@/lib/browser-api";
+import { updateCustomerOrder, adminAccounts } from "@/lib/browser-api";
 import { adminSignIn, adminSignOut, openAdminSession } from "@/lib/cloud-sync";
 import { PasswordInput } from "@/components/PasswordInput";
 import { supabase } from "@/integrations/supabase/client";
@@ -678,36 +678,41 @@ function QrDispatch({ onCode }: { onCode: (text: string) => Promise<void> }) {
 
 function AdminAccounts() {
   const [admins, setAdmins] = useState<string[]>([]);
-  const [email, setEmail] = useState("");
   const [me, setMe] = useState("");
   const [busy, setBusy] = useState(false);
-  const [pw, setPw] = useState("");
-  const load = () => listAdmins().then(a => setAdmins(a.map(x => x.username))).catch(() => toast.error("Could not load admins"));
-  useEffect(() => { void load(); void supabase.auth.getUser().then(({ data }) => setMe(data.user?.email?.toLowerCase() ?? "")); }, []);
-  async function change(target: string, grant: boolean) {
+  const [newUser, setNewUser] = useState("");
+  const [newPw, setNewPw] = useState("");
+  const [myUser, setMyUser] = useState("");
+  const [myPw, setMyPw] = useState("");
+  async function run(body: Parameters<typeof adminAccounts>[0], done?: string) {
     setBusy(true);
-    try { await manageAdmin(target.trim().toLowerCase(), grant); toast.success(grant ? "Admin added" : "Admin removed"); setEmail(""); await load(); }
-    catch (e) { toast.error(e instanceof Error ? e.message : "Admin access not changed"); } finally { setBusy(false); }
+    try { const r = await adminAccounts(body); setAdmins(r.admins); setMe(r.me); setMyUser(r.me); if (done) toast.success(done); return true; }
+    catch (e) { toast.error(e instanceof Error ? e.message : "Admin settings are unavailable."); return false; }
+    finally { setBusy(false); }
   }
-  async function changePassword() {
-    setBusy(true);
-    const { error } = await supabase.auth.updateUser({ password: pw });
-    setBusy(false);
-    if (error) toast.error(error.message); else { setPw(""); toast.success("Your password was changed"); }
-  }
+  useEffect(() => { void run({ action: "list" }); }, []);
+  const field = "rounded-md border bg-background px-3 py-2 text-sm";
   return <Card title="Admin accounts">
-    <p className="text-sm text-muted-foreground">Admins sign in with their account username and password. Add an admin by the email of an existing account.</p>
+    <p className="text-sm text-muted-foreground">Admins sign in with a username and password saved here. They are not linked to any customer or email account.</p>
     <ul className="mt-3 divide-y rounded-md border">
       {admins.map(a => <li key={a} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3 py-2 text-sm"><span className="min-w-0 truncate">{a}{a === me ? " (you)" : ""}</span>
-        <Button size="sm" variant="outline" disabled={busy || a === me || admins.length < 2} onClick={() => { if (confirm(`Remove admin access for ${a}?`)) void change(a, false); }}>Delete</Button></li>)}
+        <Button size="sm" variant="outline" disabled={busy || a === me || admins.length < 2} onClick={() => { if (confirm(`Delete admin ${a}?`)) void run({ action: "remove", username: a }, "Admin deleted"); }}>Delete</Button></li>)}
     </ul>
-    <form className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]" onSubmit={e => { e.preventDefault(); void change(email, true); }}>
-      <input type="email" required aria-label="New admin email" placeholder="New admin email" className="rounded-md border bg-background px-3 py-2 text-sm" value={email} onChange={e => setEmail(e.target.value)} />
-      <Button type="submit" disabled={busy}>Add admin</Button>
+    <form className="mt-6 border-t pt-4" onSubmit={e => { e.preventDefault(); void run({ action: "add", username: newUser, password: newPw }, "Admin added").then(ok => { if (ok) { setNewUser(""); setNewPw(""); } }); }}>
+      <h3 className="font-serif text-lg">Add new admin</h3>
+      <div className="mt-2 grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+        <input className={`mt-1 ${field}`} aria-label="New admin username" placeholder="Username" autoComplete="off" minLength={3} maxLength={30} required value={newUser} onChange={e => setNewUser(e.target.value)} />
+        <PasswordInput aria-label="New admin password" placeholder="Password" autoComplete="new-password" minLength={6} required value={newPw} onChange={e => setNewPw(e.target.value)} />
+        <Button type="submit" className="mt-1" disabled={busy}>Add admin</Button>
+      </div>
     </form>
-    <form className="mt-6 border-t pt-4" onSubmit={e => { e.preventDefault(); void changePassword(); }}>
-      <h3 className="font-serif text-lg">Change your password</h3>
-      <div className="mt-2 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]"><PasswordInput aria-label="New password" autoComplete="new-password" minLength={6} required value={pw} onChange={e => setPw(e.target.value)} /><Button type="submit" className="mt-1" disabled={busy}>Save password</Button></div>
+    <form className="mt-6 border-t pt-4" onSubmit={e => { e.preventDefault(); void run({ action: "update", username: myUser, ...(myPw ? { password: myPw } : {}) }, "Your login details were saved").then(ok => { if (ok) setMyPw(""); }); }}>
+      <h3 className="font-serif text-lg">Change your username or password</h3>
+      <div className="mt-2 grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+        <input className={`mt-1 ${field}`} aria-label="Your username" placeholder="Username" autoComplete="username" minLength={3} maxLength={30} required value={myUser} onChange={e => setMyUser(e.target.value)} />
+        <PasswordInput aria-label="New password" placeholder="New password (leave blank to keep)" autoComplete="new-password" minLength={6} value={myPw} onChange={e => setMyPw(e.target.value)} />
+        <Button type="submit" className="mt-1" disabled={busy}>Save</Button>
+      </div>
     </form>
   </Card>;
 }

@@ -64,6 +64,13 @@
       "when": 1796648600736,
       "tag": "0008_account_email_lookups",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796649245230,
+      "tag": "0009_admin_accounts_table",
+      "breakpoints": true
     }
   ]
 }

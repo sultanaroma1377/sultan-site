@@ -4,6 +4,7 @@ import type { Customer, ConfirmedOrder, Product } from './types';
 import { productFromRow, type ProductWrite } from './product-catalog';
 import { summarizeReviews } from './review-rules';
 import type { ProfitAdjustments } from './profit-rules';
+import { sessionEndpoint, OTP_SESSION_PATH } from './otp-session';
 
 type Shopping = Pick<Customer, 'favorites' | 'cart' | 'addresses'>;
 function fail(message: string, error: unknown): never { console.error(message, error); throw new Error((error as { message?: string })?.message || message); }
@@ -109,14 +110,14 @@ export async function writeShopData(key: 'sheet-config' | 'profit-adjustments', 
 }
 export const getProfitAdjustments = () => readShopData<ProfitAdjustments>('profit-adjustments', {});
 export async function saveProfitAdjustments({ data }: { data: ProfitAdjustments }) { await writeShopData('profit-adjustments', data); return data; }
-export async function listAdmins() {
-  const { data, error } = await supabase.rpc('list_admins');
-  if (error) fail('Could not load admins', error);
-  return (data ?? []) as unknown as { username: string; password: string }[];
-}
-export async function manageAdmin(email: string, grant: boolean) {
-  const { error } = await supabase.rpc('manage_admin', { admin_email: email, grant_access: grant });
-  if (error) fail('Admin access not changed', error);
+type AdminList = { admins: string[]; me: string };
+/** Admin usernames live in a locked table; changes go through the session-checked Cloud endpoint. */
+export async function adminAccounts(body: { action: 'list' } | { action: 'add'; username: string; password: string } | { action: 'remove'; username: string } | { action: 'update'; username?: string; password?: string }): Promise<AdminList> {
+  const { data } = await supabase.auth.getSession();
+  const res = await fetch(sessionEndpoint(window.location.origin).replace(OTP_SESSION_PATH, '/api/public/admin-accounts'), { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session?.access_token ?? ''}` }, body: JSON.stringify(body) });
+  const out = await res.json().catch(() => ({})) as Partial<AdminList> & { error?: string };
+  if (!res.ok || !out.admins) throw new Error(out.error || 'Admin settings are unavailable.');
+  return { admins: out.admins, me: out.me ?? '' };
 }
 
 /** Upload embedded photos to private storage and replace them with long-lived signed links. */

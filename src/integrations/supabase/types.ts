@@ -14,6 +14,31 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_accounts: {
+        Row: {
+          auth_user_id: string | null
+          created_at: string
+          id: string
+          password_hash: string
+          username: string
+        }
+        ComputedFields: never
+        Insert: {
+          auth_user_id?: string | null
+          created_at?: string
+          id?: string
+          password_hash: string
+          username: string
+        }
+        Update: {
+          auth_user_id?: string | null
+          created_at?: string
+          id?: string
+          password_hash?: string
+          username?: string
+        }
+        Relationships: []
+      }
       customer_accounts: {
         Row: {
           auth_user_id: string | null

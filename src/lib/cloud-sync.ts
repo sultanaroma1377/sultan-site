@@ -95,7 +95,7 @@ export async function startCloudSync() {
   initialLoad = loadStorefront();
   await initialLoad;
 }
-/** Email + password sign-in through the public client, then the admin role check. */
+/** Username + password checked against the locked admin table by the Cloud endpoint, then the admin role check. */
 export async function adminSignIn(username: string, password: string) {
   const res = await fetch(sessionEndpoint(window.location.origin).replace(OTP_SESSION_PATH, '/api/public/admin-login'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password }) });
   if (res.status === 401) return false;
@@ -103,10 +103,12 @@ export async function adminSignIn(username: string, password: string) {
   if (!res.ok || !body.session) throw new Error('Sign-in unavailable');
   const { error } = await supabase.auth.setSession(body.session);
   if (error) return false;
-  return openAdminSession();
+  if (await openAdminSession()) return true;
+  await supabase.auth.signOut();
+  return false;
 }
 export async function openAdminSession() {
-  if (!await isAdmin()) { await supabase.auth.signOut(); return false; }
+  if (!await isAdmin()) return false;
   clearTimeout(timer);
   const sheet = await readShopData<Record<string, unknown> | null>('sheet-config', null).catch(() => null);
   applyingRemote = true;
