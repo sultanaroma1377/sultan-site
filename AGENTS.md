@@ -34,3 +34,6 @@
 
 - Exchange external Gmail OTP proof only at the Cloud public session endpoint, independently reverify it with the fixed Netlify verifier and consume a database fingerprint before minting Auth tokens; this prevents browser-flag bypass and code replay.
 - Auth-owned customer sync and username changes use the public client with identity-scoped database functions; this lets Netlify customers use real Auth sessions without cross-origin legacy cookies.
+- Admin sign-in uses Cloud Auth email/password plus the user_roles admin check in the browser, and Admin reads/writes go through src/lib/browser-api.ts; this keeps Admin working on Netlify static hosting.
+- Forgot-password resolves usernames to emails only inside /api/public/otp-reset and sets the password after Netlify Gmail proof verification, so emails are never exposed to visitors.
+- Cloud worker fetches to Netlify must not pass `cache` or `redirect: 'error'`; Workers reject them.

@@ -15,7 +15,7 @@ export function UsernameForm({ onSaved }: { onSaved?: () => void }) {
       const { username } = await setCloudCustomerUsername({ data: { username: value } });
       store.set(s => ({ ...s, customers: s.customers.map(c => c.id === s.currentCustomerId ? { ...c, username } : c) }));
       toast.success('Username saved'); onSaved?.();
-    } catch (e) { setError(e instanceof Error ? e.message : 'Username not saved'); } finally { setBusy(false); }
+    } catch (e) { const m = e instanceof Error ? e.message : ''; setError(/duplicate|unique/i.test(m) ? 'This username is already taken. Please choose another.' : m || 'Username not saved'); } finally { setBusy(false); }
   }
   return <form className="space-y-3" onSubmit={e => { e.preventDefault(); void save(); }}>
     <label className="block text-sm">Unique username<input className="mt-1 w-full rounded-md border bg-background px-3 py-2" value={value} onChange={e => setValue(e.target.value)} required minLength={3} maxLength={30} pattern="[A-Za-z0-9_.]+" disabled={busy} /></label>

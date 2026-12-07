@@ -20,3 +20,7 @@ export function sessionEndpoint(origin: string) {
   return origin === 'https://sultanalmisk.com' || origin === 'https://www.sultanalmisk.com'
     ? `${CLOUD_SESSION_ORIGIN}${OTP_SESSION_PATH}` : OTP_SESSION_PATH;
 }
+export const OTP_RESET_PATH = '/api/public/otp-reset';
+export function resetEndpoint(origin: string) {
+  return sessionEndpoint(origin).replace(OTP_SESSION_PATH, OTP_RESET_PATH);
+}

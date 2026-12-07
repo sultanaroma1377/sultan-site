@@ -1,7 +1,6 @@
 import { toast } from 'sonner';
 import { store } from './store';
-import { customerState, saveCustomer, connectCloudCustomer } from './browser-api';
-import { adminCustomerActivity } from './customer.functions';
+import { customerState, saveCustomer, connectCloudCustomer, adminCustomerActivity } from './browser-api';
 import type { Customer } from './types';
 import { supabase } from '@/integrations/supabase/client';
 

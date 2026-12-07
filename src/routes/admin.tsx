@@ -11,10 +11,11 @@ import type { Product, ConfirmedOrder } from "@/lib/types";
 import { mapSheetProducts, mergeSheetProducts, type EcoVariant } from "@/lib/sheet-mapping";
 import { productGroups } from "@/lib/product-groups";
 import { refreshAdminActivity } from "@/lib/customer-sync";
-import { updateCustomerOrder } from "@/lib/customer.functions";
-import { adminSignIn } from "@/lib/cloud-sync";
+import { updateCustomerOrder, listAdmins, manageAdmin } from "@/lib/browser-api";
+import { adminSignIn, adminSignOut, openAdminSession } from "@/lib/cloud-sync";
+import { PasswordInput } from "@/components/PasswordInput";
+import { supabase } from "@/integrations/supabase/client";
 import { createDispatchScanner } from "@/lib/dispatch-scanner";
-import { EmailSettings } from "@/components/EmailSettings";
 import { ProfitDashboard } from "@/components/ProfitDashboard";
 
 function shrinkImage(file: File, max = 900): Promise<string> {
@@ -43,6 +44,7 @@ function AdminPage() {
   const [p, setP] = useState("");
   const [err, setErr] = useState("");
   const [loggingIn, setLoggingIn] = useState(false);
+  useEffect(() => { void supabase.auth.getSession().then(({ data }) => data.session ? openAdminSession().then(ok => { if (ok) setAuthed(true); }) : undefined).catch(() => undefined); }, []);
   useEffect(() => {
     if (!authed) return;
     let failed = false;
@@ -57,13 +59,13 @@ function AdminPage() {
           onSubmit={(e) => {
             e.preventDefault();
             setErr(""); setLoggingIn(true);
-            adminSignIn(u, p).then((ok) => ok ? setAuthed(true) : setErr("Invalid credentials")).catch(() => setErr("Could not reach the server. Try again.")).finally(() => setLoggingIn(false));
+            adminSignIn(u, p).then((ok) => ok ? setAuthed(true) : setErr("Wrong email or password, or this account is not an admin.")).catch(() => setErr("Could not sign in. Check your connection and try again.")).finally(() => setLoggingIn(false));
           }}
           className="w-full max-w-sm space-y-4 rounded-lg border bg-card p-8 shadow-sm"
         >
           <h1 className="font-serif text-3xl">Admin</h1>
-          <input className="w-full rounded-md border bg-background px-3 py-2 text-sm" placeholder="Username" value={u} onChange={(e) => setU(e.target.value)} />
-          <input className="w-full rounded-md border bg-background px-3 py-2 text-sm" type="password" placeholder="Password" value={p} onChange={(e) => setP(e.target.value)} />
+          <input className="w-full rounded-md border bg-background px-3 py-2 text-sm" type="email" autoComplete="email" aria-label="Admin email" placeholder="Admin email" value={u} onChange={(e) => setU(e.target.value)} required />
+          <PasswordInput aria-label="Password" autoComplete="current-password" placeholder="Password" value={p} onChange={(e) => setP(e.target.value)} required />
           {err && <p className="text-sm text-destructive">{err}</p>}
           <Button type="submit" className="w-full" disabled={loggingIn}>{loggingIn ? "Signing in…" : "Login"}</Button>
         </form>
@@ -76,7 +78,7 @@ function AdminPage() {
       <header className="border-b bg-background px-6 py-4">
         <div className="mx-auto flex max-w-6xl items-center justify-between">
           <h1 className="font-serif text-2xl">Admin Panel</h1>
-          <Button variant="outline" size="sm" onClick={() => setAuthed(false)}>Logout</Button>
+          <Button variant="outline" size="sm" onClick={() => { void adminSignOut().then(() => setAuthed(false)); }}>Logout</Button>
         </div>
       </header>
       <main className="mx-auto max-w-6xl p-6">
@@ -90,7 +92,6 @@ function AdminPage() {
             <TabsTrigger value="coupons">Coupons</TabsTrigger>
             <TabsTrigger value="orders">Confirmed orders</TabsTrigger>
             <TabsTrigger value="profit">Profit analysis</TabsTrigger>
-            <TabsTrigger value="email">Email settings</TabsTrigger>
           </TabsList>
           <TabsContent value="site"><SiteTab /></TabsContent>
           <TabsContent value="products"><ProductsTab /></TabsContent>
@@ -100,7 +101,6 @@ function AdminPage() {
           <TabsContent value="coupons"><CouponsTab /></TabsContent>
           <TabsContent value="orders"><OrdersTab /></TabsContent>
           <TabsContent value="profit"><ProfitDashboard /></TabsContent>
-          <TabsContent value="email"><EmailSettings /></TabsContent>
         </Tabs>
       </main>
     </div>
@@ -118,11 +118,8 @@ function Card({ children, title }: { children: React.ReactNode; title?: string }
 
 function SiteTab() {
   const site = useStore((s) => s.site);
-  const admins = useStore((s) => s.admins);
   const draft = site;
   const setDraft = (next: typeof site) => store.set(s => ({ ...s, site: next }));
-  const [newAdmin, setNewAdmin] = useState({ username: "", password: "" });
-  const [pwChange, setPwChange] = useState({ which: admins[0]?.username ?? "", newUsername: "", newPassword: "" });
 
   const handleLogo = (file: File) => {
     const reader = new FileReader();
@@ -151,39 +148,7 @@ function SiteTab() {
         <Button className="mt-4" onClick={() => { store.set((s) => ({ ...s, site: draft })); toast.success("Site updated"); }}>Save site settings</Button>
       </Card>
 
-      <Card title="Admin credentials">
-        <div className="grid gap-3 md:grid-cols-3">
-          <label className="text-sm">Existing admin
-            <select className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm" value={pwChange.which} onChange={(e) => setPwChange({ ...pwChange, which: e.target.value })}>
-              {admins.map((a) => <option key={a.username} value={a.username}>{a.username}</option>)}
-            </select>
-          </label>
-          <label className="text-sm">New username<input className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm" value={pwChange.newUsername} onChange={(e) => setPwChange({ ...pwChange, newUsername: e.target.value })} /></label>
-          <label className="text-sm">New password<input className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm" value={pwChange.newPassword} onChange={(e) => setPwChange({ ...pwChange, newPassword: e.target.value })} /></label>
-        </div>
-        <Button className="mt-3" variant="outline" onClick={() => {
-          store.set((s) => ({
-            ...s,
-            admins: s.admins.map((a) => a.username === pwChange.which ? { username: pwChange.newUsername || a.username, password: pwChange.newPassword || a.password } : a),
-          }));
-          toast.success("Admin updated");
-        }}>Update credentials</Button>
-
-        <div className="mt-6 border-t pt-4">
-          <h3 className="font-serif text-lg">Add new admin</h3>
-          <div className="mt-2 grid gap-3 md:grid-cols-3">
-            <input className="rounded-md border bg-background px-3 py-2 text-sm" placeholder="Username" value={newAdmin.username} onChange={(e) => setNewAdmin({ ...newAdmin, username: e.target.value })} />
-            <input className="rounded-md border bg-background px-3 py-2 text-sm" placeholder="Password" value={newAdmin.password} onChange={(e) => setNewAdmin({ ...newAdmin, password: e.target.value })} />
-            <Button onClick={() => {
-              if (!newAdmin.username || !newAdmin.password) return;
-              store.set((s) => ({ ...s, admins: [...s.admins, newAdmin] }));
-              setNewAdmin({ username: "", password: "" });
-              toast.success("Admin added");
-            }}>Add admin</Button>
-          </div>
-          <div className="mt-3 text-xs text-muted-foreground">Current: {admins.map((a) => a.username).join(", ")}</div>
-        </div>
-      </Card>
+      <AdminAccounts />
     </div>
   );
 }
@@ -709,4 +674,40 @@ function QrDispatch({ onCode }: { onCode: (text: string) => Promise<void> }) {
     return () => { scanner.current?.dispose(); scanner.current = null; };
   }, []);
   return <div className="space-y-3 border-y py-4"><label htmlFor="dispatch-scan" className="block text-sm font-medium">External scanner</label><textarea id="dispatch-scan" ref={input} rows={2} autoComplete="off" className="w-full rounded-md border bg-background px-3 py-2 text-sm" onChange={e => { scanner.current?.feed(e.target.value); e.target.value = ''; }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); scanner.current?.feed('\n'); } }} /><p role="status" className="text-sm text-muted-foreground">{working ? 'Dispatching…' : 'Ready to scan'}</p></div>;
+}
+
+function AdminAccounts() {
+  const [admins, setAdmins] = useState<string[]>([]);
+  const [email, setEmail] = useState("");
+  const [me, setMe] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [pw, setPw] = useState("");
+  const load = () => listAdmins().then(a => setAdmins(a.map(x => x.username))).catch(() => toast.error("Could not load admins"));
+  useEffect(() => { void load(); void supabase.auth.getUser().then(({ data }) => setMe(data.user?.email?.toLowerCase() ?? "")); }, []);
+  async function change(target: string, grant: boolean) {
+    setBusy(true);
+    try { await manageAdmin(target.trim().toLowerCase(), grant); toast.success(grant ? "Admin added" : "Admin removed"); setEmail(""); await load(); }
+    catch (e) { toast.error(e instanceof Error ? e.message : "Admin access not changed"); } finally { setBusy(false); }
+  }
+  async function changePassword() {
+    setBusy(true);
+    const { error } = await supabase.auth.updateUser({ password: pw });
+    setBusy(false);
+    if (error) toast.error(error.message); else { setPw(""); toast.success("Your password was changed"); }
+  }
+  return <Card title="Admin accounts">
+    <p className="text-sm text-muted-foreground">Admins sign in with their customer account email and password. The person must create an account first.</p>
+    <ul className="mt-3 divide-y rounded-md border">
+      {admins.map(a => <li key={a} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3 py-2 text-sm"><span className="min-w-0 truncate">{a}{a === me ? " (you)" : ""}</span>
+        <Button size="sm" variant="outline" disabled={busy || a === me || admins.length < 2} onClick={() => { if (confirm(`Remove admin access for ${a}?`)) void change(a, false); }}>Delete</Button></li>)}
+    </ul>
+    <form className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]" onSubmit={e => { e.preventDefault(); void change(email, true); }}>
+      <input type="email" required aria-label="New admin email" placeholder="New admin email" className="rounded-md border bg-background px-3 py-2 text-sm" value={email} onChange={e => setEmail(e.target.value)} />
+      <Button type="submit" disabled={busy}>Add admin</Button>
+    </form>
+    <form className="mt-6 border-t pt-4" onSubmit={e => { e.preventDefault(); void changePassword(); }}>
+      <h3 className="font-serif text-lg">Change your password</h3>
+      <div className="mt-2 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]"><PasswordInput aria-label="New password" autoComplete="new-password" minLength={6} required value={pw} onChange={e => setPw(e.target.value)} /><Button type="submit" className="mt-1" disabled={busy}>Save password</Button></div>
+    </form>
+  </Card>;
 }

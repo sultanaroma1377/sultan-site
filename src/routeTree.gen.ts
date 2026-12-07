@@ -18,6 +18,7 @@ import { Route as FavoritesRouteImport } from './routes/favorites'
 import { Route as OrdersRouteImport } from './routes/orders'
 import { Route as ProductsRouteImport } from './routes/products'
 import { Route as ProductIdRouteImport } from './routes/product.$id'
+import { Route as ApiPublicOtpResetRouteImport } from './routes/api/public/otp-reset'
 import { Route as ApiPublicOtpSessionRouteImport } from './routes/api/public/otp-session'
 
 const IndexRoute = IndexRouteImport.update({
@@ -65,6 +66,11 @@ const ProductIdRoute = ProductIdRouteImport.update({
   path: '/product/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicOtpResetRoute = ApiPublicOtpResetRouteImport.update({
+  id: '/api/public/otp-reset',
+  path: '/api/public/otp-reset',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicOtpSessionRoute = ApiPublicOtpSessionRouteImport.update({
   id: '/api/public/otp-session',
   path: '/api/public/otp-session',
@@ -81,6 +87,7 @@ export interface FileRoutesByFullPath {
   '/orders': typeof OrdersRoute
   '/products': typeof ProductsRoute
   '/product/$id': typeof ProductIdRoute
+  '/api/public/otp-reset': typeof ApiPublicOtpResetRoute
   '/api/public/otp-session': typeof ApiPublicOtpSessionRoute
 }
 export interface FileRoutesByTo {
@@ -93,6 +100,7 @@ export interface FileRoutesByTo {
   '/orders': typeof OrdersRoute
   '/products': typeof ProductsRoute
   '/product/$id': typeof ProductIdRoute
+  '/api/public/otp-reset': typeof ApiPublicOtpResetRoute
   '/api/public/otp-session': typeof ApiPublicOtpSessionRoute
 }
 export interface FileRoutesById {
@@ -106,6 +114,7 @@ export interface FileRoutesById {
   '/orders': typeof OrdersRoute
   '/products': typeof ProductsRoute
   '/product/$id': typeof ProductIdRoute
+  '/api/public/otp-reset': typeof ApiPublicOtpResetRoute
   '/api/public/otp-session': typeof ApiPublicOtpSessionRoute
 }
 export interface FileRouteTypes {
@@ -120,6 +129,7 @@ export interface FileRouteTypes {
     | '/orders'
     | '/products'
     | '/product/$id'
+    | '/api/public/otp-reset'
     | '/api/public/otp-session'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -132,6 +142,7 @@ export interface FileRouteTypes {
     | '/orders'
     | '/products'
     | '/product/$id'
+    | '/api/public/otp-reset'
     | '/api/public/otp-session'
   id:
     | '__root__'
@@ -144,6 +155,7 @@ export interface FileRouteTypes {
     | '/orders'
     | '/products'
     | '/product/$id'
+    | '/api/public/otp-reset'
     | '/api/public/otp-session'
   fileRoutesById: FileRoutesById
 }
@@ -157,6 +169,7 @@ export interface RootRouteChildren {
   OrdersRoute: typeof OrdersRoute
   ProductsRoute: typeof ProductsRoute
   ProductIdRoute: typeof ProductIdRoute
+  ApiPublicOtpResetRoute: typeof ApiPublicOtpResetRoute
   ApiPublicOtpSessionRoute: typeof ApiPublicOtpSessionRoute
 }
 
@@ -225,6 +238,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProductIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/otp-reset': {
+      id: '/api/public/otp-reset'
+      path: '/api/public/otp-reset'
+      fullPath: '/api/public/otp-reset'
+      preLoaderRoute: typeof ApiPublicOtpResetRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/otp-session': {
       id: '/api/public/otp-session'
       path: '/api/public/otp-session'
@@ -245,6 +265,7 @@ const rootRouteChildren: RootRouteChildren = {
   OrdersRoute: OrdersRoute,
   ProductsRoute: ProductsRoute,
   ProductIdRoute: ProductIdRoute,
+  ApiPublicOtpResetRoute: ApiPublicOtpResetRoute,
   ApiPublicOtpSessionRoute: ApiPublicOtpSessionRoute,
 }
 export const routeTree = rootRouteImport

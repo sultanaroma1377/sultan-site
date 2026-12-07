@@ -253,6 +253,8 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      account_exists: { Args: { account_email: string }; Returns: boolean }
+      account_user_id: { Args: { account_email: string }; Returns: string }
       apply_product_changes: {
         Args: { removed_ids: string[]; upserts: Json }
         Returns: undefined

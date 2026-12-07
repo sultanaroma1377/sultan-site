@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { useServerFn } from '@tanstack/react-start';
 import { ChevronLeft, TrendingUp, TrendingDown, IndianRupee, Percent, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from './ui/button';
@@ -9,7 +8,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from './ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { useStore } from '@/lib/store';
 import { dateKey, emptyAdjustment, profitRows, profitTotals, type ProfitAdjustment, type ProfitAdjustments } from '@/lib/profit-rules';
-import { getProfitAdjustments, saveProfitAdjustments } from '@/lib/profit.functions';
+import { getProfitAdjustments, saveProfitAdjustments } from '@/lib/browser-api';
 
 const money = (value: number) => value.toLocaleString('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 });
 const periodName = (key: string) => key === 'all-time' ? 'All time' : new Date(`${key}-01T12:00:00`).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
@@ -23,8 +22,8 @@ export function ProfitDashboard() {
   const [saving, setSaving] = useState(false);
   const [period, setPeriod] = useState<string | null>(null);
   const [day, setDay] = useState('');
-  const load = useServerFn(getProfitAdjustments);
-  const save = useServerFn(saveProfitAdjustments);
+  const load = getProfitAdjustments;
+  const save = saveProfitAdjustments;
   useEffect(() => { void load().then(value => { setAdjustments(value); setLoaded(true); }).catch(() => setError('Could not load profit adjustments.')); }, [load]);
   const allRows = profitRows(orders);
   const months = [...new Set([...allRows.map(row => dateKey(row.date).slice(0, 7)), ...Object.keys(adjustments).filter(key => key !== 'all-time')])].sort().reverse();

@@ -1,12 +1,11 @@
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { store } from './store';
-import { adminLogin, saveShop, getAdminProducts } from './cloud.functions';
+import { saveShop, getAdminProducts, isAdmin, readShopData } from './browser-api';
 import { productChanges, productFromRow, productToRow, type ProductWrite } from './product-catalog';
 import type { Product, SiteSettings, CarouselSlide, Coupon } from './types';
 import type { EcoVariant } from './sheet-mapping';
 
-const CREDS_KEY = 'sultan_admin_session';
 let applyingRemote = false;
 let started = false;
 let loaded = false;
@@ -15,23 +14,22 @@ let dirty = false;
 let baseline: ProductWrite[] = [];
 let initialLoad: Promise<void> | undefined;
 let timer: ReturnType<typeof setTimeout> | undefined;
-function creds(): { username: string; password: string } | null {
-  try { return JSON.parse(sessionStorage.getItem(CREDS_KEY) ?? 'null'); } catch { return null; }
-}
+// Admin writes run only after a signed-in account passes the admin role check; RLS enforces it again.
+let adminActive = false;
+function creds() { return adminActive; }
 function snapshot() {
   const s = store.get();
-  return { catalog: { site: s.site, carousel: s.carousel, coupons: s.coupons }, admins: s.admins,
+  return { catalog: { site: s.site, carousel: s.carousel, coupons: s.coupons },
     sheetSync: { ...s.sheetSync, apiKey: '', sheetId: '' },
     rows: s.products.map((p, i) => productToRow(p, s.sheetSync.variants ?? [], i)) };
 }
 async function pushNow() {
-  const c = creds();
-  if (!c || !loaded || saving) return;
+  if (!creds() || !loaded || saving) return;
   saving = true;
   dirty = false;
   const next = snapshot();
   try {
-    await saveShop({ data: { creds: c, catalog: next.catalog, admins: next.admins, sheetSync: next.sheetSync, productChanges: productChanges(baseline, next.rows) } as never });
+    await saveShop({ catalog: next.catalog, sheetSync: next.sheetSync, productChanges: productChanges(baseline, next.rows) });
     baseline = next.rows;
   } catch {
     toast.error('Changes not saved online', { description: 'Check your connection and try again.' });
@@ -96,24 +94,29 @@ export async function startCloudSync() {
   initialLoad = loadStorefront();
   await initialLoad;
 }
-export async function adminSignIn(username: string, password: string) {
-  const res = await adminLogin({ data: { username, password } });
-  if (!res.ok) return false;
+/** Email + password sign-in through the public client, then the admin role check. */
+export async function adminSignIn(email: string, password: string) {
+  const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+  if (error) return false;
+  return openAdminSession();
+}
+export async function openAdminSession() {
+  if (!await isAdmin()) { await supabase.auth.signOut(); return false; }
   clearTimeout(timer);
-  sessionStorage.setItem(CREDS_KEY, JSON.stringify({ username: username.trim(), password }));
+  const sheet = await readShopData<Record<string, unknown> | null>('sheet-config', null).catch(() => null);
   applyingRemote = true;
   try {
     store.set(s => ({ ...s, catalogStatus: "loading",
-      ...(res.admins ? { admins: res.admins } : {}),
-      ...(res.sheetSync ? { sheetSync: { ...(res.sheetSync as unknown as typeof s.sheetSync), apiKey: s.sheetSync.apiKey, sheetId: s.sheetSync.sheetId } } : {}),
+      ...(sheet ? { sheetSync: { ...(sheet as unknown as typeof s.sheetSync), apiKey: s.sheetSync.apiKey, sheetId: s.sheetSync.sheetId } } : {}),
     }));
   } finally { applyingRemote = false; }
   void (async () => {
     await initialLoad;
     const products = await getAdminProducts();
     applyingRemote = true;
-    try { store.set(s => ({ ...s, products, catalogStatus: 'ready' })); baseline = snapshot().rows; loaded = true; }
+    try { store.set(s => ({ ...s, products, catalogStatus: 'ready' })); baseline = snapshot().rows; loaded = true; adminActive = true; }
     finally { applyingRemote = false; }
   })().catch(() => toast.error('Could not load admin products'));
   return true;
 }
+export async function adminSignOut() { adminActive = false; clearTimeout(timer); await supabase.auth.signOut(); }
