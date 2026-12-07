@@ -15,12 +15,20 @@ Do not prefix any of these with `VITE_`, commit them, or put them in the Admin U
 
 ## Account verification boundary
 
-The signup screen uses these endpoints, stores the challenge in component state, and then calls the existing public Auth client to register. Email confirmation remains enabled: an unconfirmed registration stays signed out and displays instructions to confirm the separate account email. Custom Gmail verification does not silently auto-confirm an Auth account. The username is submitted as account metadata; the existing required username-selection flow remains authoritative for the shopping account.
+The signup screen verifies the code on Netlify, then posts the same proof to `https://sultanalmisk.lovable.app/api/public/otp-session` from sultanalmisk.com (the preview uses the local route).
 
-Immediate account creation/sign-in based exclusively on the Gmail HMAC proof is **not implemented**. It requires a trusted integration with the authentication provider which verifies the proof again server-side and issues a real account session. A frontend `verified` boolean cannot provide that authority. Existing customer shopping synchronization and other unfinished browser-only migration tasks are not converted by these functions.
+The Cloud endpoint independently calls the fixed Netlify verifier, rejects expired/invalid proofs, consumes a single-use fingerprint, and generates/exchanges an Auth magic-link token internally. No magic-link email is sent. The response contains only the actual access/refresh session, never an internal password. The frontend installs that session and the existing mandatory unique-username prompt appears for new accounts.
 
-These stateless challenges do not record attempt counts, invalidate prior codes on resend, or consume tokens after use. Protect the anonymous email and verification endpoints against abuse before launch. Do not disable hosted account confirmation to treat this UI gate as an authentication boundary.
+Normal public signup confirmation remains enabled; only valid Gmail proofs receive this trusted session exchange. Existing email/password login is retained and customers can also select “Sign in with email code”. Customer shopping synchronization, username writes, checkout, and review submissions use the public client with identity-scoped database permissions. Legacy admin flows are unchanged.
+
+## Deployment order
+
+1. Publish the Lovable app so `/api/public/otp-session` is available on `https://sultanalmisk.lovable.app`.
+2. Deploy these Netlify functions and frontend to sultanalmisk.com with the three server-only variables above.
+3. Verify one real email code through automatic sign-in and mandatory username selection. Netlify never receives the Cloud private database key or needs a copy of OTP_SECRET in Cloud: Cloud rechecks proofs directly with the fixed HTTPS verifier.
+
+Netlify's stateless verification endpoint does not record attempt counts or invalidate prior codes on resend. Cloud consumes successful proofs before issuing sessions and cleans up expired fingerprints on sign-ins. Protect the anonymous email endpoints against abuse before launch. Do not disable global account confirmation.
 
 ## Checks
 
-`bun test netlify/tests/otp.test.js` tests SMTP configuration with a stubbed mailer, signature normalization, ten-minute expiry, incorrect codes, altered recipients/tokens/expiry, and malformed input. It sends no mail. Browser checks used mocked Netlify responses and a mocked registration response; real SMTP delivery and deployed Netlify routing still require credentials and redeployment.
+`bun test netlify/tests/otp.test.js` tests SMTP configuration with a stubbed mailer, signature normalization, ten-minute expiry, incorrect codes, altered recipients/tokens/expiry, and malformed input. It sends no mail. Browser checks use mocked Netlify responses and Auth sessions; real SMTP delivery and deployed Netlify routing still require credentials and redeployment.

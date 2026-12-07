@@ -1,9 +1,9 @@
 import { toast } from 'sonner';
 import { store } from './store';
-import { customerLogin, customerLogout, customerState, saveCustomer, adminCustomerActivity } from './customer.functions';
+import { customerState, saveCustomer, connectCloudCustomer } from './browser-api';
+import { adminCustomerActivity } from './customer.functions';
 import type { Customer } from './types';
 import { supabase } from '@/integrations/supabase/client';
-import { connectCloudCustomer } from './customer-auth.functions';
 
 let applying = false;
 let pending: Promise<unknown> = Promise.resolve();
@@ -16,16 +16,8 @@ function apply(customer: Customer, orders?: ReturnType<typeof store.get>['orders
   try { store.set(s => ({ ...s, customers: [customer], currentCustomerId: customer.id, orders: orders ?? s.orders })); }
   finally { applying = false; }
 }
-export async function signInCustomer(username: string, password: string, signup: boolean) {
-  await flushCustomerChanges();
-  const { error } = await supabase.auth.signOut();
-  if (error) throw error;
-  const customer = await customerLogin({ data: { username, password, signup } });
-  apply(customer, []);
-  const remote = await customerState(); apply(remote.customer, remote.orders);
-}
 export async function signOutCustomer() {
-  await flushCustomerChanges(); await customerLogout();
+  await flushCustomerChanges();
   await supabase.auth.signOut();
   applying = true;
   try { store.set(s => ({ ...s, customers: [], orders: [], currentCustomerId: null })); }

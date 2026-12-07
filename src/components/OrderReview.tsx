@@ -3,7 +3,7 @@ import { Star } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
-import { rateOrderItem } from '@/lib/customer.functions';
+import { rateOrderItem } from '@/lib/browser-api';
 import { refreshCustomer } from '@/lib/customer-sync';
 import { reloadRatings } from '@/lib/ratings';
 import { reviewKey } from '@/lib/review-rules';

@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Star } from 'lucide-react';
-import { productRatings } from './customer.functions';
-import { useStore } from './store';
+import { productRatings } from './browser-api';
+import { store, useStore } from './store';
 import { reviewKey } from './review-rules';
 
 type R = Record<string, { sum: number; count: number; reviews: { stars: number; text: string; createdAt: number; username?: string }[] }>;
 let cache: R | null = null; let inflight: Promise<R> | null = null; const subs = new Set<(r: R) => void>();
-export function reloadRatings() { inflight = productRatings().then(r => { cache = r; subs.forEach(f => f(r)); return r; }).finally(() => { inflight = null; }); return inflight; }
+export function reloadRatings() { inflight = productRatings(store.get().products).then(r => { cache = r; subs.forEach(f => f(r)); return r; }).finally(() => { inflight = null; }); return inflight; }
 export function useRatings() {
   const [r, setR] = useState<R>({});
   useEffect(() => { subs.add(setR); if (cache) setR(cache); else if (!inflight) void reloadRatings().catch(() => undefined); return () => { subs.delete(setR); }; }, []);

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from './ui/button';
 import { store, useStore } from '@/lib/store';
-import { setCloudCustomerUsername } from '@/lib/customer-auth.functions';
+import { setCloudCustomerUsername } from '@/lib/browser-api';
 
 export function UsernameForm({ onSaved }: { onSaved?: () => void }) {
   const current = useStore(s => s.customers.find(c => c.id === s.currentCustomerId));

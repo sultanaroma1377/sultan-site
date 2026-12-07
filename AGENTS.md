@@ -16,8 +16,8 @@
 - Storefront reads products and safe storefront settings directly through the generated browser client; product writes target individual rows after server-verified admin credentials, with purchase costs in a separate locked table to prevent public financial disclosure.
 - Diff product writes against the last confirmed snapshot and serialize saves; this prevents unrelated catalog changes and concurrent edits from deleting other SKUs.
 - Do not persist catalog products in browser storage; Cloud is authoritative and embedded size photos can exceed browser quotas.
-- Customer username accounts use server-hashed passwords and opaque HTTP-only sessions in locked tables; customer-owned writes derive identity from the session, never client IDs, so private activity stays isolated.
-- Persist shopping through customer server functions, validate checkout totals against the online catalog, and poll authorized activity for cross-device admin visibility; exclude private customer data from browser persistence.
+- Legacy username accounts retain hashed passwords and locked cookie sessions; Auth-owned customer accounts use verified Auth identities, never supplied IDs, to isolate shopping activity.
+- Persist Auth-owned shopping through identity-scoped Cloud functions and public-client queries; retain legacy admin activity checks, validate checkout totals online, and exclude private shopping from browser persistence.
 - Store reviews by perfume parent identity in order JSON and aggregate once per order; this shares stars and text across sizes while retaining purchased SKU ownership checks.
 - Parse external scanner keyboard input with a browser-safe helper and debounce complete QR payloads; dispatch scanning must not request camera access.
 - Keep address-label drawing in a shared browser-safe PDF helper so single and combined print/download layouts stay consistent.
@@ -31,3 +31,6 @@
 - Product-owned images override size-shared images and survive sheet merges; parent-photo edits update only that perfume's stored SKUs.
 
 - Keep Netlify SMTP code outside src and read Gmail/HMAC credentials only inside function handlers; HMAC email challenges never substitute for an authenticated account session.
+
+- Exchange external Gmail OTP proof only at the Cloud public session endpoint, independently reverify it with the fixed Netlify verifier and consume a database fingerprint before minting Auth tokens; this prevents browser-flag bypass and code replay.
+- Auth-owned customer sync and username changes use the public client with identity-scoped database functions; this lets Netlify customers use real Auth sessions without cross-origin legacy cookies.

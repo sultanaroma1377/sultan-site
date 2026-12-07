@@ -5,7 +5,7 @@ import { UserFooter } from "@/components/UserFooter";
 import { store, useStore } from "@/lib/store";
 import { Button } from "@/components/ui/button";
 import { optionalWhatsapp, previousReceivers } from "@/lib/customer-rules";
-import { checkoutCustomer } from "@/lib/customer.functions";
+import { checkoutCustomer } from "@/lib/browser-api";
 import { flushCustomerChanges, refreshCustomer } from "@/lib/customer-sync";
 import { toast } from "sonner";
 import type { Address } from "@/lib/types";

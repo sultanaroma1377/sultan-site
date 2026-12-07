@@ -8,6 +8,7 @@
 
 # Netlify Gmail OTP
 - [x] Add server-only SMTP send and HMAC verify functions with regression tests.
-- [x] Connect signup OTP requests and retain authenticated-account confirmation.
+- [x] Connect signup OTP requests and exchange verified proof for a real Auth session.
 - [ ] Verify real SMTP delivery on Netlify; waits on server-only Gmail credentials, OTP_SECRET and redeployment.
-- [ ] Make Gmail proof authoritative for account creation; requires an authentication backend integration, not a client success flag.
+- [x] Add Cloud session issuance with independent Netlify verification and single-use proof protection.
+- [ ] Verify live OTP-to-session handoff after publishing the Cloud endpoint and deploying Netlify functions.

@@ -72,6 +72,25 @@ export type Database = {
           },
         ]
       }
+      otp_session_claims: {
+        Row: {
+          created_at: string
+          expires_at: string
+          proof_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          expires_at: string
+          proof_hash: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          proof_hash?: string
+        }
+        Relationships: []
+      }
       product_costs: {
         Row: {
           buying_price: number
