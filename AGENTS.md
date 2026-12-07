@@ -29,3 +29,5 @@
 - Bridge verified Cloud Auth customer identities to locked shopping accounts by a unique auth-user UUID, never by supplied emails or IDs; preserve separate legacy username and admin sessions to avoid linking unrelated accounts.
 - Queue scanner payloads in a tested browser-safe helper without disabling input during writes, so consecutive scans dispatch without clicks or lost input.
 - Product-owned images override size-shared images and survive sheet merges; parent-photo edits update only that perfume's stored SKUs.
+
+- Keep Netlify SMTP code outside src and read Gmail/HMAC credentials only inside function handlers; HMAC email challenges never substitute for an authenticated account session.
