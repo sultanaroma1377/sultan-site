@@ -59,12 +59,12 @@ function AdminPage() {
           onSubmit={(e) => {
             e.preventDefault();
             setErr(""); setLoggingIn(true);
-            adminSignIn(u, p).then((ok) => ok ? setAuthed(true) : setErr("Wrong email or password, or this account is not an admin.")).catch(() => setErr("Could not sign in. Check your connection and try again.")).finally(() => setLoggingIn(false));
+            adminSignIn(u, p).then((ok) => ok ? setAuthed(true) : setErr("Wrong username or password.")).catch(() => setErr("Could not sign in. Check your connection and try again.")).finally(() => setLoggingIn(false));
           }}
           className="w-full max-w-sm space-y-4 rounded-lg border bg-card p-8 shadow-sm"
         >
           <h1 className="font-serif text-3xl">Admin</h1>
-          <input className="w-full rounded-md border bg-background px-3 py-2 text-sm" type="email" autoComplete="email" aria-label="Admin email" placeholder="Admin email" value={u} onChange={(e) => setU(e.target.value)} required />
+          <input className="w-full rounded-md border bg-background px-3 py-2 text-sm" autoComplete="username" aria-label="Admin username" placeholder="Username" value={u} onChange={(e) => setU(e.target.value)} required />
           <PasswordInput aria-label="Password" autoComplete="current-password" placeholder="Password" value={p} onChange={(e) => setP(e.target.value)} required />
           {err && <p className="text-sm text-destructive">{err}</p>}
           <Button type="submit" className="w-full" disabled={loggingIn}>{loggingIn ? "Signing in…" : "Login"}</Button>
@@ -696,7 +696,7 @@ function AdminAccounts() {
     if (error) toast.error(error.message); else { setPw(""); toast.success("Your password was changed"); }
   }
   return <Card title="Admin accounts">
-    <p className="text-sm text-muted-foreground">Admins sign in with their customer account email and password. The person must create an account first.</p>
+    <p className="text-sm text-muted-foreground">Admins sign in with their account username and password. Add an admin by the email of an existing account.</p>
     <ul className="mt-3 divide-y rounded-md border">
       {admins.map(a => <li key={a} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3 py-2 text-sm"><span className="min-w-0 truncate">{a}{a === me ? " (you)" : ""}</span>
         <Button size="sm" variant="outline" disabled={busy || a === me || admins.length < 2} onClick={() => { if (confirm(`Remove admin access for ${a}?`)) void change(a, false); }}>Delete</Button></li>)}

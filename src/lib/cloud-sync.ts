@@ -1,6 +1,7 @@
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { store } from './store';
+import { sessionEndpoint, OTP_SESSION_PATH } from './otp-session';
 import { saveShop, getAdminProducts, isAdmin, readShopData } from './browser-api';
 import { productChanges, productFromRow, productToRow, type ProductWrite } from './product-catalog';
 import type { Product, SiteSettings, CarouselSlide, Coupon } from './types';
@@ -95,8 +96,12 @@ export async function startCloudSync() {
   await initialLoad;
 }
 /** Email + password sign-in through the public client, then the admin role check. */
-export async function adminSignIn(email: string, password: string) {
-  const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+export async function adminSignIn(username: string, password: string) {
+  const res = await fetch(sessionEndpoint(window.location.origin).replace(OTP_SESSION_PATH, '/api/public/admin-login'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password }) });
+  if (res.status === 401) return false;
+  const body = await res.json().catch(() => ({})) as { session?: { access_token: string; refresh_token: string } };
+  if (!res.ok || !body.session) throw new Error('Sign-in unavailable');
+  const { error } = await supabase.auth.setSession(body.session);
   if (error) return false;
   return openAdminSession();
 }
