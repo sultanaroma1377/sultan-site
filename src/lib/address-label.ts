@@ -12,7 +12,7 @@ export function drawAddress(pdf: jsPDF, order: ConfirmedOrder, site: { name: str
   let cursor = y + 6 + names.length * 5;
   pdf.setFontSize(10); pdf.text(order.receiverPhone, x, cursor); cursor += 6;
   if (order.receiverWhatsapp) { pdf.text(`WhatsApp: ${order.receiverWhatsapp}`, x, cursor); cursor += 6; }
-  const address = pdf.splitTextToSize(`${order.address.line1}, ${order.address.city}, ${order.address.state} - ${order.address.pincode}`, width);
+  const address = pdf.splitTextToSize(`${order.address.line1}, ${order.address.city}, ${order.address.state} - ${order.address.pincode}, ${order.address.country ?? 'India'}`, width);
   pdf.text(address, x, cursor); cursor += address.length * 5 + 5;
   pdf.setFontSize(8); pdf.text(`Order #${order.orderNo ?? order.id}`, x, cursor);
   cursor = Math.max(y + 65, cursor + 12);

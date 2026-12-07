@@ -10,6 +10,7 @@ import type { Address } from '@/lib/types';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { UsernameForm } from '@/components/UsernameForm';
+import { DELIVERY_COUNTRY, normalizeIndiaAddress } from '@/lib/checkout-rules';
 
 export const Route = createFileRoute('/account')({ component: AccountPage, head: () => ({ meta: [
   { title: 'Your account — SULTAN AL MISK' }, { name: 'description', content: 'Manage your SULTAN AL MISK delivery addresses and password.' },
@@ -27,7 +28,8 @@ function AccountPage() {
     if (!customer || !draft) return;
     setBusy(true);
     try {
-      store.set(s => ({ ...s, customers: s.customers.map(c => c.id !== customer.id ? c : { ...c, addresses: c.addresses.some(a => a.id === draft.id) ? c.addresses.map(a => a.id === draft.id ? draft : a) : [...c.addresses, draft] }) }));
+      const address = normalizeIndiaAddress(draft);
+      store.set(s => ({ ...s, customers: s.customers.map(c => c.id !== customer.id ? c : { ...c, addresses: c.addresses.some(a => a.id === address.id) ? c.addresses.map(a => a.id === address.id ? address : a) : [...c.addresses, address] }) }));
       await flushCustomerChanges(); setDraft(null); toast.success('Address saved');
     } catch { toast.error('Address could not be saved'); } finally { setBusy(false); }
   }
@@ -37,13 +39,14 @@ function AccountPage() {
     {!customer ? <p className="mt-6 text-muted-foreground">Please login to view your account.</p> : <>
       <p className="mt-2 break-words text-muted-foreground">{customer.username}</p>
       {customer.authManaged && <section className="mt-8 max-w-md"><h2 className="font-serif text-2xl">Username</h2><div className="mt-4"><UsernameForm /></div></section>}
-      <section className="mt-10 border-t py-8"><div className="flex items-center justify-between gap-4"><h2 className="font-serif text-2xl">Delivery addresses</h2><Button variant="outline" onClick={() => setDraft({ id: crypto.randomUUID(), line1: '', pincode: '', city: '', state: '' })}>Add address</Button></div>
-        <div className="mt-5 space-y-3">{customer.addresses.map(a => <div key={a.id} className="flex items-start justify-between gap-4 border-b py-4"><div><p>{a.line1}</p><p className="text-sm text-muted-foreground">{a.city}, {a.state} — {a.pincode}</p></div><Button variant="ghost" size="sm" onClick={() => setDraft(a)}>Edit</Button></div>)}{!customer.addresses.length && <p className="text-muted-foreground">No saved addresses.</p>}</div>
+      <section className="mt-10 border-t py-8"><div className="flex items-center justify-between gap-4"><h2 className="font-serif text-2xl">Delivery addresses</h2><Button variant="outline" onClick={() => setDraft({ id: crypto.randomUUID(), line1: '', pincode: '', city: '', state: '', country: DELIVERY_COUNTRY })}>Add address</Button></div>
+        <div className="mt-5 space-y-3">{customer.addresses.map(a => <div key={a.id} className="flex items-start justify-between gap-4 border-b py-4"><div><p>{a.line1}</p><p className="text-sm text-muted-foreground">{a.city}, {a.state} — {a.pincode}, {a.country ?? DELIVERY_COUNTRY}</p></div><Button variant="ghost" size="sm" onClick={() => setDraft(a)}>Edit</Button></div>)}{!customer.addresses.length && <p className="text-muted-foreground">No saved addresses.</p>}</div>
         {draft && <form className="mt-6 grid gap-4 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); void saveAddress(); }}>
           <label className="text-sm sm:col-span-2">Flat no., building, area<input className={input} required value={draft.line1} onChange={e => setDraft({ ...draft, line1: e.target.value })} /></label>
           <label className="text-sm">Pincode<input className={input} required pattern="[0-9]{6}" value={draft.pincode} onChange={e => { const pin = e.target.value; setDraft({ ...draft, pincode: pin }); if (/^\d{6}$/.test(pin)) void fetch(`https://api.postalpincode.in/pincode/${pin}`).then(r => r.json()).then(j => { const po = j?.[0]?.PostOffice?.[0]; if (po) setDraft(d => d?.pincode === pin ? { ...d, state: po.State, city: po.District } : d); }).catch(() => undefined); }} /></label>
           <label className="text-sm">City<input className={input} required value={draft.city} onChange={e => setDraft({ ...draft, city: e.target.value })} /></label>
           <label className="text-sm">State<input className={input} required value={draft.state} onChange={e => setDraft({ ...draft, state: e.target.value })} /></label>
+          <label className="text-sm">Country<input aria-label="Country" className={input} value={DELIVERY_COUNTRY} readOnly aria-readonly="true" /></label>
           <div className="flex items-end gap-2"><Button disabled={busy}>Save address</Button><Button type="button" variant="ghost" onClick={() => setDraft(null)}>Cancel</Button></div>
         </form>}
       </section>

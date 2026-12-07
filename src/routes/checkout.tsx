@@ -9,6 +9,7 @@ import { checkoutCustomer } from "@/lib/browser-api";
 import { flushCustomerChanges, refreshCustomer } from "@/lib/customer-sync";
 import { toast } from "sonner";
 import type { Address } from "@/lib/types";
+import { checkoutTotal, DELIVERY_COUNTRY, normalizeIndiaAddress, SHIPPING_CHARGE } from "@/lib/checkout-rules";
 
 export const Route = createFileRoute("/checkout")({
   component: CheckoutPage,
@@ -32,7 +33,7 @@ function CheckoutPage() {
   const nav = useNavigate();
   const [step, setStep] = useState<"address" | "receiver" | "done">("address");
   const [selectedAddrId, setSelectedAddrId] = useState<string | null>(current?.addresses[0]?.id ?? null);
-  const [newAddr, setNewAddr] = useState<Omit<Address, "id">>({ line1: "", pincode: "", state: "", city: "" });
+  const [newAddr, setNewAddr] = useState<Omit<Address, "id">>({ line1: "", pincode: "", state: "", city: "", country: DELIVERY_COUNTRY });
   const [showNewAddr, setShowNewAddr] = useState((current?.addresses.length ?? 0) === 0);
   const [receiver, setReceiver] = useState({ name: "", phone: "", whatsapp: "" });
   const [couponCode, setCouponCode] = useState("");
@@ -50,7 +51,7 @@ function CheckoutPage() {
 
   const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
   const appliedCoupon = coupons.find((c) => c.code.trim().toLowerCase() === couponCode.trim().toLowerCase() && subtotal >= c.minAmount);
-  const total = Math.max(0, subtotal - (appliedCoupon?.discount ?? 0));
+  const total = checkoutTotal(subtotal, appliedCoupon?.discount ?? 0);
 
   if (!current) return <div className="p-12 text-center">Please login.</div>;
 
@@ -67,8 +68,9 @@ function CheckoutPage() {
   }
 
   const confirm = async () => {
-    const address = showNewAddr ? { id: crypto.randomUUID(), ...newAddr } : current.addresses.find(a => a.id === selectedAddrId);
-    if (!address || busy) return;
+    const selectedAddress = showNewAddr ? { id: crypto.randomUUID(), ...newAddr } : current.addresses.find(a => a.id === selectedAddrId);
+    if (!selectedAddress || busy) return;
+    const address = normalizeIndiaAddress(selectedAddress);
     setBusy(true);
     try {
       await flushCustomerChanges();
@@ -95,7 +97,7 @@ function CheckoutPage() {
                     <input type="radio" name="addr" checked={selectedAddrId === a.id && !showNewAddr} onChange={() => { setSelectedAddrId(a.id); setShowNewAddr(false); }} />
                     <div className="text-sm">
                       <div>{a.line1}</div>
-                      <div className="text-muted-foreground">{a.city}, {a.state} - {a.pincode}</div>
+                      <div className="text-muted-foreground">{a.city}, {a.state} - {a.pincode}, {a.country ?? DELIVERY_COUNTRY}</div>
                     </div>
                   </label>
                 ))}
@@ -110,6 +112,8 @@ function CheckoutPage() {
                 <input className="w-full rounded-md border bg-background px-3 py-2 text-sm" placeholder="Pincode" value={newAddr.pincode} onChange={(e) => lookupPin(e.target.value)} />
                 <input className="w-full rounded-md border bg-background px-3 py-2 text-sm" placeholder="State" value={newAddr.state} onChange={(e) => setNewAddr({ ...newAddr, state: e.target.value })} />
                 <input className="w-full rounded-md border bg-background px-3 py-2 text-sm" placeholder="City" value={newAddr.city} onChange={(e) => setNewAddr({ ...newAddr, city: e.target.value })} />
+                <label className="block text-sm">Country<input aria-label="Country" className="mt-1 w-full rounded-md border bg-muted px-3 py-2 text-sm text-muted-foreground" value={DELIVERY_COUNTRY} readOnly aria-readonly="true" /></label>
+                <p className="text-xs text-muted-foreground">Delivery is currently available only in India.</p>
               </div>
             )}
             <Button onClick={() => setStep("receiver")} disabled={showNewAddr ? !newAddr.line1 || !/^\d{6}$/.test(newAddr.pincode) || !newAddr.state || !newAddr.city : !selectedAddrId}>Next</Button>
@@ -132,6 +136,7 @@ function CheckoutPage() {
             <div className="rounded-md border bg-card p-4 text-sm">
               <div className="flex justify-between"><span>Subtotal</span><span>₹{subtotal.toLocaleString("en-IN")}</span></div>
               {appliedCoupon && <div className="flex justify-between text-accent"><span>Discount</span><span>−₹{appliedCoupon.discount}</span></div>}
+              <div className="flex justify-between"><span>Shipping</span><span>₹{SHIPPING_CHARGE.toLocaleString("en-IN")}</span></div>
               <div className="mt-2 flex justify-between font-medium"><span>Total</span><span>₹{total.toLocaleString("en-IN")}</span></div>
             </div>
 

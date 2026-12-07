@@ -12,3 +12,8 @@
 - [ ] Verify real SMTP delivery on Netlify; waits on server-only Gmail credentials, OTP_SECRET and redeployment.
 - [x] Add Cloud session issuance with independent Netlify verification and single-use proof protection.
 - [ ] Verify live OTP-to-session handoff after publishing the Cloud endpoint and deploying Netlify functions.
+
+# Checkout and session update
+- [ ] Add a fixed India country field to delivery addresses.
+- [ ] Add ₹80 shipping to checkout and server-validated order totals.
+- [ ] Verify customer login persists after reopening the site.

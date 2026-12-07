@@ -19,6 +19,7 @@ export type Address = {
   pincode: string;
   state: string;
   city: string;
+  country?: string; // legacy addresses are normalized to India at checkout
 };
 
 export type Customer = {
@@ -43,6 +44,7 @@ export type ConfirmedOrder = {
   customerId: string;
   items: { productId: string; name: string; price: number; qty: number; buyingPrice?: number }[];
   total: number;
+  shippingCharge?: number;
   address: Address;
   receiverName: string;
   receiverPhone: string;

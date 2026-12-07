@@ -632,7 +632,7 @@ function OrdersTab() {
                       <div className="text-sm text-muted-foreground">{new Date(o.createdAt).toLocaleString()} · ₹{o.total.toLocaleString("en-IN")} · <span className="font-medium capitalize">{o.status}</span></div>
                       <div className="mt-2 text-sm">To: {o.receiverName} ({o.receiverPhone})</div>
                       {o.receiverWhatsapp && <div className="text-sm">WhatsApp: {o.receiverWhatsapp}</div>}
-                      <div className="text-sm">{o.address.line1}, {o.address.city}, {o.address.state} - {o.address.pincode}</div>
+                      <div className="text-sm">{o.address.line1}, {o.address.city}, {o.address.state} - {o.address.pincode}, {o.address.country ?? 'India'}</div>
                       <ul className="mt-2 text-sm text-muted-foreground">
                         {o.items.map((i) => <li key={i.productId}>• {i.name} × {i.qty}</li>)}
                       </ul>
