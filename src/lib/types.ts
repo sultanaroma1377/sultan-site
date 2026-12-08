@@ -79,4 +79,5 @@ export type SiteSettings = {
   locationLink?: string;
   address: string;
   phone?: string;
+  theme?: 'new' | 'old'; // whole-site design chosen in Admin; missing means new
 };

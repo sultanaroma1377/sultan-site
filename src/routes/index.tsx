@@ -36,10 +36,13 @@ function Storefront() {
   return (
     <div className="relative min-h-screen">
       <UserHeader />
-      <main className="relative isolate">
-      <img src={homeBackground} alt="" fetchPriority="high" width={1672} height={941} className="absolute inset-0 -z-10 size-full object-cover" />
-      {/* Keeps the name and search readable over the photo in both designs. */}
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-background/25 dark:bg-background/70" />
+      {/* The photo always spans the full screen width uncropped; the page is at least as tall as the photo. */}
+      <main className="relative isolate min-h-[56.28vw]">
+      <div className="absolute inset-x-0 top-0 -z-10">
+        <img src={homeBackground} alt="" fetchPriority="high" width={1672} height={941} className="block h-auto w-full" />
+        {/* Keeps the name and search readable over the photo in both designs. */}
+        <div aria-hidden="true" className="absolute inset-0 bg-background/25 dark:bg-background/70" />
+      </div>
 
       <div className="mx-auto max-w-6xl px-4 pt-5 md:px-6">
         <form onSubmit={submit} className="relative mx-auto w-full max-w-xl">

@@ -14,7 +14,7 @@ import "@fontsource/cormorant-garamond/400.css";
 import "@fontsource/cormorant-garamond/600.css";
 import "@fontsource-variable/plus-jakarta-sans";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { ThemeToggle } from "@/components/ThemeToggle";
+import { ThemeToggle, SiteThemeSync } from "@/components/ThemeToggle";
 import { THEME_BOOT } from "@/lib/theme";
 import { Toaster } from "@/components/ui/sonner";
 import { startCustomerSync, syncCloudCustomer } from "@/lib/customer-sync";
@@ -147,6 +147,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <Bubbles />
+      <SiteThemeSync />
       <ThemeToggle />
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />

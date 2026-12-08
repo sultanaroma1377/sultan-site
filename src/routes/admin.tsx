@@ -131,6 +131,16 @@ function SiteTab() {
         <div className="grid gap-3 md:grid-cols-2">
           <label className="text-sm">Name<input className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></label>
           <label className="text-sm">Tagline<input className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm" value={draft.tagline} onChange={(e) => setDraft({ ...draft, tagline: e.target.value })} /></label>
+          <fieldset className="text-sm md:col-span-2">
+            <legend>Website theme (shown to every visitor)</legend>
+            <div className="mt-2 flex flex-wrap gap-x-6 gap-y-2">
+              {([['new', 'New theme'], ['old', 'Old theme']] as const).map(([value, label]) => (
+                <label key={value} className="flex cursor-pointer items-center gap-2">
+                  <input type="radio" name="site-theme" value={value} checked={(draft.theme ?? 'new') === value} onChange={() => setDraft({ ...draft, theme: value })} className="h-4 w-4" />{label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <label className="text-sm md:col-span-2">Logo (upload from device)
             <input type="file" accept="image/*" className="mt-1 block w-full text-sm" onChange={(e) => e.target.files?.[0] && handleLogo(e.target.files[0])} />
             {draft.logo && <img src={draft.logo} alt="logo" className="mt-2 h-16 w-auto max-w-[220px] object-contain" />}

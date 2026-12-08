@@ -1,4 +1,5 @@
-// Viewer-only display preference: which design (new/old) and light or dark. Never touches shop data.
+// The design (new/old) is a shop setting chosen in Admin; this browser only caches the last seen choice so pages paint
+// without a flash. Light or dark inside the old design stays the viewer's own preference.
 export type ThemeStyle = 'new' | 'old';
 export type ThemeState = { style: ThemeStyle; dark: boolean };
 export const THEME_EVENT = 'sultan-theme';
