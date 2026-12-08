@@ -40,3 +40,4 @@
 - Admin data access uses the in-memory `adminDb()` client (src/lib/admin-client.ts), never the persisted customer client, so admin logins are not remembered and cannot replace a customer session.
 - Sign-up and reset passwords are set server-side for the OTP-proven email after the code is consumed; a refused password releases the code so the customer can retry.
 - Site designs are token overrides under `.theme-luxe` in src/styles.css, applied by a pre-paint script and src/lib/theme.ts; components keep semantic tokens so both designs stay in sync.
+- Keep images the storefront needs (home background, icons) as bundled files or files in public/, not Lovable CDN pointers; the Netlify copy of the site cannot serve CDN pointer URLs.

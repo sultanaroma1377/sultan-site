@@ -6,6 +6,8 @@ import { UserFooter } from "@/components/UserFooter";
 import { HeroCarousel } from "@/components/HeroCarousel";
 import { Button } from "@/components/ui/button";
 import { useStore } from "@/lib/store";
+// Bundled file, not a Lovable CDN pointer: the Netlify copy of the site cannot serve CDN pointer URLs.
+import homeBackground from "@/assets/home-background.jpg";
 
 export const Route = createFileRoute("/")({
   component: Storefront,
@@ -34,6 +36,10 @@ function Storefront() {
   return (
     <div className="relative min-h-screen">
       <UserHeader />
+      <main className="relative isolate">
+      <img src={homeBackground} alt="" fetchPriority="high" width={1672} height={941} className="absolute inset-0 -z-10 size-full object-cover" />
+      {/* Keeps the name and search readable over the photo in both designs. */}
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-background/25 dark:bg-background/70" />
 
       <div className="mx-auto max-w-6xl px-4 pt-5 md:px-6">
         <form onSubmit={submit} className="relative mx-auto w-full max-w-xl">
@@ -64,6 +70,8 @@ function Storefront() {
           Browse all perfumes
         </Button>
       </div>
+
+      </main>
 
       <UserFooter />
     </div>

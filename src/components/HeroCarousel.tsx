@@ -35,7 +35,7 @@ export function HeroCarousel() {
   if (!active) return null;
 
   const Slide = (
-    <div className="relative aspect-[16/7] w-full overflow-hidden rounded-lg border border-border bg-primary-gradient">
+    <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg border border-border bg-primary-gradient">
       <div className="flex h-full transition-transform duration-700 ease-in-out" style={{ transform: `translateX(-${idx * 100}%)` }}>
         {items.map((it) => {
           const body = (

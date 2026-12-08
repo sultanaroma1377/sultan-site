@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Moon, Sun } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { applyTheme, readTheme, THEME_EVENT, type ThemeState, type ThemeStyle } from '@/lib/theme';
+import { applyTheme, readTheme, savedDark, THEME_EVENT, type ThemeState, type ThemeStyle } from '@/lib/theme';
 
 function useTheme() {
   const [theme, setTheme] = useState<ThemeState>({ style: 'new', dark: false });
@@ -15,6 +15,7 @@ function useTheme() {
 }
 export function ThemeToggle() {
   const theme = useTheme();
+  if (theme.style === 'new') return null;
   const label = theme.dark ? 'Switch to light mode' : 'Switch to dark mode';
   return <Button variant="outline" size="icon" className="fixed bottom-5 right-5 z-40 h-11 w-11 rounded-full bg-card shadow-lg print:hidden" onClick={() => applyTheme({ ...theme, dark: !theme.dark })} aria-label={label} title={label}>{theme.dark ? <Sun /> : <Moon />}</Button>;
 }
@@ -25,7 +26,7 @@ export function ThemeStylePicker() {
     <legend className="sr-only">Website theme</legend>
     <span aria-hidden="true" className="font-medium">Theme</span>
     {styles.map(s => <label key={s.value} className="flex cursor-pointer items-center gap-2">
-      <input type="radio" name="site-theme" value={s.value} checked={theme.style === s.value} onChange={() => applyTheme({ ...theme, style: s.value })} className="h-4 w-4" />{s.label}
+      <input type="radio" name="site-theme" value={s.value} checked={theme.style === s.value} onChange={() => applyTheme({ style: s.value, dark: s.value === 'old' && savedDark() })} className="h-4 w-4" />{s.label}
     </label>)}
   </fieldset>;
 }
