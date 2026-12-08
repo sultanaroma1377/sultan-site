@@ -1,5 +1,6 @@
 // Browser-only data access: every call uses the public client; RLS and database functions enforce access.
 import { supabase } from '@/integrations/supabase/client';
+import { adminDb } from './admin-client';
 import type { Customer, ConfirmedOrder, Product } from './types';
 import { productFromRow, type ProductWrite } from './product-catalog';
 import { summarizeReviews } from './review-rules';
@@ -70,18 +71,18 @@ export async function productRatings(products: Product[]) {
 
 // ---- Admin ----
 export async function isAdmin() {
-  const { data: auth } = await supabase.auth.getUser();
+  const { data: auth } = await adminDb().auth.getUser();
   if (!auth.user) return false;
-  const { data } = await supabase.from('user_roles').select('role').eq('user_id', auth.user.id).eq('role', 'admin').maybeSingle();
+  const { data } = await adminDb().from('user_roles').select('role').eq('user_id', auth.user.id).eq('role', 'admin').maybeSingle();
   return Boolean(data);
 }
 export async function adminCustomerActivity() {
-  const customers = await pages(( a, b) => supabase.from('customer_accounts').select('id,username,data').order('created_at', { ascending: false }).range(a, b), 500);
-  const orders = await pages((a, b) => supabase.from('customer_orders').select('data').order('created_at', { ascending: false }).range(a, b), 500);
+  const customers = await pages(( a, b) => adminDb().from('customer_accounts').select('id,username,data').order('created_at', { ascending: false }).range(a, b), 500);
+  const orders = await pages((a, b) => adminDb().from('customer_orders').select('data').order('created_at', { ascending: false }).range(a, b), 500);
   return { customers: customers.map(c => ({ id: c.id, username: c.username, password: '', ...(c.data as unknown as Shopping) })), orders: orders.map(o => o.data as unknown as ConfirmedOrder) };
 }
 export async function updateCustomerOrder({ data }: { data: { id: string; action: 'accept' | 'reject' | 'dispatch' | 'courier'; courierName?: string; courierNo?: string } }) {
-  const row = await supabase.from('customer_orders').select('data').eq('id', data.id).single();
+  const row = await adminDb().from('customer_orders').select('data').eq('id', data.id).single();
   if (row.error) fail('Order not found', row.error);
   const cur = row.data.data as unknown as ConfirmedOrder; const now = Date.now();
   let order: ConfirmedOrder;
@@ -89,23 +90,23 @@ export async function updateCustomerOrder({ data }: { data: { id: string; action
   else if (data.action === 'reject') { if (cur.status !== 'pending' && cur.status !== 'accepted') throw new Error('Order cannot be rejected'); order = { ...cur, status: 'rejected', rejectedAt: now }; }
   else if (data.action === 'dispatch') { if (cur.status !== 'accepted') throw new Error('Only accepted orders can be dispatched'); order = { ...cur, status: 'dispatched', dispatchedAt: now }; }
   else { if (cur.status !== 'dispatched') throw new Error('Courier details need a dispatched order'); if (!data.courierNo?.trim()) throw new Error('Enter tracking number'); order = { ...cur, courierName: data.courierName?.trim() || undefined, courierNo: data.courierNo.trim() }; }
-  const result = await supabase.from('customer_orders').update({ data: order as never }).eq('id', data.id);
+  const result = await adminDb().from('customer_orders').update({ data: order as never }).eq('id', data.id);
   if (result.error) fail('Order not updated', result.error);
   return order;
 }
 export async function getAdminProducts() {
-  const rows = await pages((a, b) => supabase.from('products').select('*').order('sort_order').order('id').range(a, b));
-  const costs = await pages((a, b) => supabase.from('product_costs').select('*').order('product_id').range(a, b), 1000);
+  const rows = await pages((a, b) => adminDb().from('products').select('*').order('sort_order').order('id').range(a, b));
+  const costs = await pages((a, b) => adminDb().from('product_costs').select('*').order('product_id').range(a, b), 1000);
   const map = new Map(costs.map(c => [c.product_id, Number(c.buying_price)]));
   return rows.map(productFromRow).map(p => ({ ...p, buyingPrice: map.get(p.id) ?? 0 }));
 }
 export async function readShopData<T>(key: 'sheet-config' | 'profit-adjustments', fallback: T): Promise<T> {
-  const { data, error } = await supabase.from('shop_data').select('data').eq('key', key).maybeSingle();
+  const { data, error } = await adminDb().from('shop_data').select('data').eq('key', key).maybeSingle();
   if (error) fail('Could not load settings', error);
   return (data?.data as T | undefined) ?? fallback;
 }
 export async function writeShopData(key: 'sheet-config' | 'profit-adjustments', data: unknown) {
-  const { error } = await supabase.from('shop_data').upsert({ key, data: data as never, updated_at: new Date().toISOString() });
+  const { error } = await adminDb().from('shop_data').upsert({ key, data: data as never, updated_at: new Date().toISOString() });
   if (error) fail('Settings not saved', error);
 }
 export const getProfitAdjustments = () => readShopData<ProfitAdjustments>('profit-adjustments', {});
@@ -113,7 +114,7 @@ export async function saveProfitAdjustments({ data }: { data: ProfitAdjustments 
 type AdminList = { admins: string[]; me: string };
 /** Admin usernames live in a locked table; changes go through the session-checked Cloud endpoint. */
 export async function adminAccounts(body: { action: 'list' } | { action: 'add'; username: string; password: string } | { action: 'remove'; username: string } | { action: 'update'; username?: string; password?: string }): Promise<AdminList> {
-  const { data } = await supabase.auth.getSession();
+  const { data } = await adminDb().auth.getSession();
   const res = await fetch(sessionEndpoint(window.location.origin).replace(OTP_SESSION_PATH, '/api/public/admin-accounts'), { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session?.access_token ?? ''}` }, body: JSON.stringify(body) });
   const out = await res.json().catch(() => ({})) as Partial<AdminList> & { error?: string };
   if (!res.ok || !out.admins) throw new Error(out.error || 'Admin settings are unavailable.');
@@ -129,9 +130,9 @@ export async function storeCatalogImages(value: unknown, cache = new Map<string,
     const path = `${hash}.${mime.split('/')[1]}`;
     const cached = cache.get(path); if (cached) return cached;
     const bytes = Uint8Array.from(atob(body), c => c.charCodeAt(0));
-    const up = await supabase.storage.from('catalog-images').upload(path, bytes, { contentType: mime, upsert: true });
+    const up = await adminDb().storage.from('catalog-images').upload(path, bytes, { contentType: mime, upsert: true });
     if (up.error) fail('Could not save product photo', up.error);
-    const signed = await supabase.storage.from('catalog-images').createSignedUrl(path, 10 * 365 * 86400);
+    const signed = await adminDb().storage.from('catalog-images').createSignedUrl(path, 10 * 365 * 86400);
     if (signed.error) fail('Could not publish product photo', signed.error);
     cache.set(path, signed.data.signedUrl); return signed.data.signedUrl;
   }
@@ -145,12 +146,12 @@ export async function saveShop(input: { catalog: { site: unknown; carousel: unkn
   const catalog = await storeCatalogImages(input.catalog, cache) as typeof input.catalog;
   const { apiKey: _a, sheetId: _s, ...sheetSync } = await storeCatalogImages(input.sheetSync, cache) as Record<string, unknown>;
   if (upserts.length || input.productChanges.removedIds.length) {
-    const r = await supabase.rpc('apply_product_changes', { upserts: upserts as never, removed_ids: input.productChanges.removedIds });
+    const r = await adminDb().rpc('apply_product_changes', { upserts: upserts as never, removed_ids: input.productChanges.removedIds });
     if (r.error) fail('Products not saved', r.error);
   }
   await writeShopData('sheet-config', sheetSync);
   const variants = Array.isArray(sheetSync['variants']) ? sheetSync['variants'] as { label: string; image?: string }[] : [];
-  const published = await supabase.from('storefront_settings').upsert({ key: 'catalog', data: { ...catalog, sizes: variants.map(v => ({ label: v.label, image: v.image ?? null })) } as never });
+  const published = await adminDb().from('storefront_settings').upsert({ key: 'catalog', data: { ...catalog, sizes: variants.map(v => ({ label: v.label, image: v.image ?? null })) } as never });
   if (published.error) fail('Shop details not saved', published.error);
   return { upserts, catalog, sheetSync };
 }

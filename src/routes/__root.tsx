@@ -15,6 +15,7 @@ import "@fontsource/cormorant-garamond/600.css";
 import "@fontsource-variable/plus-jakarta-sans";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { THEME_BOOT } from "@/lib/theme";
 import { Toaster } from "@/components/ui/sonner";
 import { startCustomerSync, syncCloudCustomer } from "@/lib/customer-sync";
 import { startCloudSync } from "@/lib/cloud-sync";
@@ -98,6 +99,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     links: [
       { rel: "manifest", href: "/manifest.webmanifest" },
+      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600&family=Playfair+Display:wght@500;600&display=swap" },
       { rel: "apple-touch-icon", href: "/icon-192.png" },
       {
         rel: "stylesheet",
@@ -113,8 +117,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en" className="theme-luxe" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
         <HeadContent />
       </head>
       <body>

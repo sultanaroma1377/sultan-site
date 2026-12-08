@@ -37,3 +37,6 @@
 - Admin usernames and PBKDF2 password hashes live in the policy-less `admin_accounts` table, checked only by the Cloud endpoints /api/public/admin-login and /api/public/admin-accounts; each admin gets a hidden Auth identity (never a customer email) carrying the user_roles admin role so browser-api RLS reads/writes keep working on Netlify static hosting.
 - Forgot-password resolves usernames to emails only inside /api/public/otp-reset and sets the password after Netlify Gmail proof verification, so emails are never exposed to visitors.
 - Cloud worker fetches to Netlify must not pass `cache` or `redirect: 'error'`; Workers reject them.
+- Admin data access uses the in-memory `adminDb()` client (src/lib/admin-client.ts), never the persisted customer client, so admin logins are not remembered and cannot replace a customer session.
+- Sign-up and reset passwords are set server-side for the OTP-proven email after the code is consumed; a refused password releases the code so the customer can retry.
+- Site designs are token overrides under `.theme-luxe` in src/styles.css, applied by a pre-paint script and src/lib/theme.ts; components keep semantic tokens so both designs stay in sync.

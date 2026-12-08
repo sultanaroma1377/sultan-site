@@ -1,10 +1,11 @@
 import { Facebook, Instagram, MapPin, Twitter, Globe } from "lucide-react";
 import { useStore } from "@/lib/store";
+import { ThemeStylePicker } from "./ThemeToggle";
 
 export function UserFooter() {
   const site = useStore((s) => s.site);
   return (
-    <footer className="mt-24 border-t border-border bg-background/40">
+    <footer className="site-footer mt-24 border-t border-border">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 md:grid-cols-3 md:px-6">
         <div>
           <h3 className="font-brand text-2xl text-brand">{site.name}</h3>
@@ -30,6 +31,7 @@ export function UserFooter() {
           </div>
         </div>}
       </div>
+      <div className="border-t px-4 py-4"><ThemeStylePicker /></div>
       <div className="border-t py-4 text-center text-xs text-muted-foreground">
         © {new Date().getFullYear()} {site.name}
       </div>

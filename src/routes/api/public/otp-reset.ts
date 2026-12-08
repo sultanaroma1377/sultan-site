@@ -8,6 +8,7 @@ function cors(request: Request): Record<string, string> {
 }
 const identifier = z.string().trim().min(3).max(254);
 const sendSchema = z.object({ action: z.literal('send'), identifier });
+const checkSchema = z.object({ action: z.literal('check'), identifier, otp: z.string(), token: z.string(), expiresAt: z.number() });
 const resetSchema = z.object({ action: z.literal('reset'), identifier, otp: z.string(), token: z.string(), expiresAt: z.number(), password: z.string().min(6).max(128) });
 function mask(email: string) { const [n = '', d = ''] = email.split('@'); return `${n.slice(0, 2)}${'•'.repeat(Math.max(1, n.length - 2))}@${d}`; }
 // Forgot password: the email behind a username never leaves the server; the Gmail code proves ownership.
@@ -30,6 +31,16 @@ export const Route = createFileRoute('/api/public/otp-reset')({
           if (!r.ok || !body.token || !body.expiresAt) throw new OtpSessionError('Could not send the code. Please try again.', 503);
           return Response.json({ token: body.token, expiresAt: body.expiresAt, sentTo: mask(email) }, { headers });
         }
+        // Step 2: confirm the code before the new-password form is shown; the code is consumed only by the reset.
+        const check = checkSchema.safeParse(input);
+        if (check.success) {
+          const email = await h.resolveAccountEmail(check.data.identifier);
+          const proof = otpProofSchema.safeParse({ email, otp: check.data.otp, token: check.data.token, expiresAt: check.data.expiresAt });
+          if (!email || !proof.success) throw new OtpSessionError('Invalid or expired code.', 400);
+          validateProofWindow(proof.data);
+          if (!await h.verify(proof.data)) throw new OtpSessionError('Invalid or expired code.', 400);
+          return Response.json({ verified: true }, { headers });
+        }
         const reset = resetSchema.safeParse(input);
         if (!reset.success) throw new OtpSessionError('Invalid request. Password needs at least 6 characters.', 400);
         const email = await h.resolveAccountEmail(reset.data.identifier);
@@ -38,7 +49,7 @@ export const Route = createFileRoute('/api/public/otp-reset')({
         validateProofWindow(proof.data);
         if (!await h.verify(proof.data)) throw new OtpSessionError('Invalid or expired code.', 400);
         if (!await h.consume(proof.data)) throw new OtpSessionError('This code has already been used. Request a new code.', 400);
-        await h.setAccountPassword(email, reset.data.password);
+        try { await h.setAccountPassword(email, reset.data.password); } catch (error) { await h.release(proof.data); throw error; }
         return Response.json({ session: await h.mint(email) }, { headers });
       } catch (error) {
         if (!(error instanceof OtpSessionError)) console.error('Password reset failed', error);

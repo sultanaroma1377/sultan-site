@@ -17,3 +17,10 @@
 - [x] Add a fixed India country field to delivery addresses.
 - [x] Add ₹80 shipping to checkout and server-validated order totals.
 - [x] Verify customer login persists after reopening the site (mocked account session across a browser restart).
+
+# Sign-up steps, sessions and themes
+- [x] Sign-up asks for username and password after the code is verified.
+- [x] Forgot password verifies the code before asking for the new password; reusing the current password is accepted.
+- [x] Customers stay remembered; admin logins are not remembered.
+- [x] Footer radio buttons switch between the new and old theme.
+- [ ] Confirm why a new password was refused on the live site; waits on the owner's answer about easy-to-guess passwords.

@@ -23,9 +23,25 @@ test('expired or malformed proof never reaches the verifier or privileged operat
     const d=deps();await expect(exchangeOtpProof(input,d)).rejects.toThrow();expect(d.calls).toEqual([]);
   }
 });
-test('caller-supplied role, email identity and password never reach session issuance',async()=>{
-  const d=deps();await exchangeOtpProof({...proof(),role:'admin',userId:'someone-else',password:'caller-password'},d);
+test('caller-supplied role and identity never reach session issuance',async()=>{
+  const d=deps();await exchangeOtpProof({...proof(),role:'admin',userId:'someone-else',email:' Customer@Example.com '},d);
   expect(d.calls).toEqual(['verify','consume','mint:customer@example.com']);
+});
+test('a sign-up password is saved only for the verified email, after the code is proven',async()=>{
+  const d=deps();const saved:string[]=[];
+  await exchangeOtpProof({...proof(),password:'secret1',userId:'someone-else'},{...d,setPassword:async(email,password)=>{d.calls.push('password');saved.push(`${email}:${password}`);}});
+  expect(d.calls).toEqual(['verify','consume','password','mint:customer@example.com']);
+  expect(saved).toEqual(['customer@example.com:secret1']);
+});
+test('a refused password frees the code for another try and opens no session',async()=>{
+  const d=deps();
+  await expect(exchangeOtpProof({...proof(),password:'secret1'},{...d,setPassword:async()=>{throw new Error('refused');},release:async()=>{d.calls.push('release');}})).rejects.toThrow('refused');
+  expect(d.calls).toEqual(['verify','consume','release']);
+});
+test('no password is saved when the code is wrong',async()=>{
+  const d=deps(false);
+  await expect(exchangeOtpProof({...proof(),password:'secret1'},{...d,setPassword:async()=>{d.calls.push('password');}})).rejects.toThrow('Invalid or expired code');
+  expect(d.calls).toEqual(['verify']);
 });
 test('Netlify uses the approved Cloud session endpoint while preview uses the local endpoint',()=>{
   expect(sessionEndpoint('https://sultanalmisk.com')).toBe('https://sultanalmisk.lovable.app/api/public/otp-session');

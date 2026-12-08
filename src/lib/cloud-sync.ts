@@ -1,6 +1,7 @@
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { store } from './store';
+import { adminDb } from './admin-client';
 import { sessionEndpoint, OTP_SESSION_PATH } from './otp-session';
 import { saveShop, getAdminProducts, isAdmin, readShopData } from './browser-api';
 import { productChanges, productFromRow, productToRow, type ProductWrite } from './product-catalog';
@@ -101,10 +102,10 @@ export async function adminSignIn(username: string, password: string) {
   if (res.status === 401) return false;
   const body = await res.json().catch(() => ({})) as { session?: { access_token: string; refresh_token: string } };
   if (!res.ok || !body.session) throw new Error('Sign-in unavailable');
-  const { error } = await supabase.auth.setSession(body.session);
+  const { error } = await adminDb().auth.setSession(body.session);
   if (error) return false;
   if (await openAdminSession()) return true;
-  await supabase.auth.signOut();
+  await adminDb().auth.signOut();
   return false;
 }
 export async function openAdminSession() {
@@ -126,4 +127,4 @@ export async function openAdminSession() {
   })().catch(() => toast.error('Could not load admin products'));
   return true;
 }
-export async function adminSignOut() { adminActive = false; clearTimeout(timer); await supabase.auth.signOut(); }
+export async function adminSignOut() { adminActive = false; clearTimeout(timer); await adminDb().auth.signOut(); }

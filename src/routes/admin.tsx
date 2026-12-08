@@ -12,9 +12,8 @@ import { mapSheetProducts, mergeSheetProducts, type EcoVariant } from "@/lib/she
 import { productGroups } from "@/lib/product-groups";
 import { refreshAdminActivity } from "@/lib/customer-sync";
 import { updateCustomerOrder, adminAccounts } from "@/lib/browser-api";
-import { adminSignIn, adminSignOut, openAdminSession } from "@/lib/cloud-sync";
+import { adminSignIn, adminSignOut } from "@/lib/cloud-sync";
 import { PasswordInput } from "@/components/PasswordInput";
-import { supabase } from "@/integrations/supabase/client";
 import { createDispatchScanner } from "@/lib/dispatch-scanner";
 import { ProfitDashboard } from "@/components/ProfitDashboard";
 
@@ -44,7 +43,6 @@ function AdminPage() {
   const [p, setP] = useState("");
   const [err, setErr] = useState("");
   const [loggingIn, setLoggingIn] = useState(false);
-  useEffect(() => { void supabase.auth.getSession().then(({ data }) => data.session ? openAdminSession().then(ok => { if (ok) setAuthed(true); }) : undefined).catch(() => undefined); }, []);
   useEffect(() => {
     if (!authed) return;
     let failed = false;

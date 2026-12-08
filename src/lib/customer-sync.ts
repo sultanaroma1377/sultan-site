@@ -28,8 +28,8 @@ export function syncCloudCustomer(): Promise<import('./types').Customer | undefi
   connecting = (async () => {
     const { data, error } = await supabase.auth.getUser();
     if (error || !data.user) return;
-    // Admin sign-ins are not shopping accounts.
-    if (data.user.app_metadata?.['admin_account']) return;
+        // An admin login left in this browser by an older version is dropped so customers stay the remembered ones.
+    if (data.user.app_metadata?.['admin_account']) { await supabase.auth.signOut({ scope: 'local' }); return; }
     await flushCustomerChanges();
     const customer = await connectCloudCustomer();
     apply(customer, store.get().currentCustomerId === customer.id ? store.get().orders : []);
