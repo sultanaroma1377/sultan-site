@@ -36,7 +36,7 @@ function Storefront() {
           {/* Keeps the name readable over the photo in both designs. */}
           <div aria-hidden="true" className="absolute inset-0 bg-background/25 dark:bg-background/70" />
           <div className="absolute inset-y-0 left-0 grid w-1/2 place-items-center px-2 text-center sm:px-6">
-            <div className="relative min-w-0 max-w-full md:-top-16 md:left-16">
+            <div className="relative -top-8 left-8 min-w-0 max-w-full md:-top-16 md:left-16">
               <h1 className="break-words font-brand text-[clamp(1.25rem,5.2vw,5rem)] leading-tight text-brand md:text-[clamp(1.56rem,6.5vw,6.25rem)]"><BrandName /></h1>
               {tagline && <p className="mx-auto mt-[1vw] max-w-xl text-[clamp(0.7rem,1.6vw,1.125rem)] text-muted-foreground md:text-[clamp(0.875rem,2vw,1.41rem)]">{tagline}</p>}
             </div>
