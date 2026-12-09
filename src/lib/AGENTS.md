@@ -1,0 +1,1 @@
+- Coupon matching and discount maths live in checkout-rules.ts and are mirrored by the `validate_checkout_order` database trigger; change both together so the shown total equals the charged total.
