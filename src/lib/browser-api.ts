@@ -1,7 +1,7 @@
 // Browser-only data access: every call uses the public client; RLS and database functions enforce access.
 import { supabase } from '@/integrations/supabase/client';
 import { adminDb } from './admin-client';
-import type { Customer, ConfirmedOrder, Product } from './types';
+import type { Customer, ConfirmedOrder, Coupon, Product } from './types';
 import { productFromRow, type ProductWrite } from './product-catalog';
 import { summarizeReviews } from './review-rules';
 import type { ProfitAdjustments } from './profit-rules';
@@ -49,6 +49,13 @@ export async function saveCustomer({ data }: { data: Shopping }) {
   const { error } = await supabase.from('customer_accounts').update({ data: data as never }).eq('auth_user_id', auth.user.id);
   if (error) fail('Customer changes not saved', error);
   return { ok: true };
+}
+/** Coupons as they are saved right now, so a coupon the shop just added or removed counts immediately. */
+export async function latestCoupons() {
+  const { data, error } = await supabase.from('storefront_settings').select('data').eq('key', 'catalog').maybeSingle();
+  if (error) fail('Could not check the coupon', error);
+  const coupons = (data?.data as { coupons?: Coupon[] } | null)?.coupons;
+  return Array.isArray(coupons) ? coupons : [];
 }
 export async function checkoutCustomer({ data }: { data: { address: unknown; receiverName: string; receiverPhone: string; receiverWhatsapp?: string; couponCode: string } }) {
   const { data: order, error } = await supabase.rpc('checkout_order', { request: data as never });

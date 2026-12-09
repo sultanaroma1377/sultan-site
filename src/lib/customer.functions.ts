@@ -4,7 +4,7 @@ import type { Customer, ConfirmedOrder } from './types';
 import { saveReview, summarizeReviews } from './review-rules';
 import { optionalWhatsapp } from './customer-rules';
 import { snapshotOrderItem } from './profit-rules';
-import { checkoutTotal, SHIPPING_CHARGE } from './checkout-rules';
+import { checkoutTotal, couponDiscount, findCoupon, SHIPPING_CHARGE, type CouponRule } from './checkout-rules';
 
 const credentials = z.object({ username: z.string().trim().min(1).max(64).regex(/^[a-zA-Z0-9_.-]+$/), password: z.string().min(6).max(128), signup: z.boolean() });
 const address = z.object({ id: z.string(), line1: z.string().min(1).max(300), pincode: z.string().regex(/^\d{6}$/), state: z.string().min(1).max(100), city: z.string().min(1).max(100), country: z.literal('India') });
@@ -71,15 +71,15 @@ export const checkoutCustomer = createServerFn({ method: 'POST' }).inputValidato
   if (!customer.data || !catalog.data) throw new Error('Could not load checkout');
   const cart = shopping.parse(customer.data.data);
   const { readCatalogProducts } = await import('./catalog.server');
-  const shop = { ...(catalog.data.data as unknown as { coupons: { code: string; minAmount: number; discount: number }[] }), products: await readCatalogProducts(true) };
+  const shop = { ...(catalog.data.data as unknown as { coupons: CouponRule[] }), products: await readCatalogProducts(true) };
   const items = cart.cart.filter(i => !i.savedForLater).map(i => { const p = shop.products.find(p => p.id === i.productId); if (!p || p.inStock === false) throw new Error('An item is no longer available'); return snapshotOrderItem(p, i.qty); });
   if (!items.length) throw new Error('Your cart is empty');
   const subtotal = items.reduce((sum, i) => sum + i.price * i.qty, 0);
-  const coupon = (shop.coupons ?? []).find(c => c.code.trim().toLowerCase() === data.couponCode.trim().toLowerCase() && subtotal >= Number(c.minAmount));
+  const coupon = findCoupon(shop.coupons ?? [], data.couponCode, subtotal);
   let orderNo = '';
   for (let i = 0; i < 10 && !orderNo; i++) { const n = 'WS' + String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0'); const dup = await sb.from('customer_orders').select('id').eq('data->>orderNo', n).limit(1); if (!dup.data?.length) orderNo = n; }
   if (!orderNo) throw new Error('Could not create order number');
-  const order: ConfirmedOrder = { orderNo, id: crypto.randomUUID(), customerId: session.customer_id ?? '', items, total: checkoutTotal(subtotal, Number(coupon?.discount ?? 0)), shippingCharge: SHIPPING_CHARGE, address: data.address, receiverName: data.receiverName, receiverPhone: data.receiverPhone, ...(data.receiverWhatsapp ? { receiverWhatsapp: data.receiverWhatsapp } : {}), status: 'pending', createdAt: Date.now() };
+  const order: ConfirmedOrder = { orderNo, id: crypto.randomUUID(), customerId: session.customer_id ?? '', items, total: checkoutTotal(subtotal, couponDiscount(coupon, subtotal)), shippingCharge: SHIPPING_CHARGE, address: data.address, receiverName: data.receiverName, receiverPhone: data.receiverPhone, ...(data.receiverWhatsapp ? { receiverWhatsapp: data.receiverWhatsapp } : {}), status: 'pending', createdAt: Date.now() };
   const { error } = await sb.from('customer_orders').insert({ id: order.id, customer_id: order.customerId, data: order as never });
   if (error) throw new Error('Order not placed');
   const updated = { ...cart, cart: cart.cart.filter(i => i.savedForLater), addresses: cart.addresses.some(a => a.id === data.address.id) ? cart.addresses : [...cart.addresses, data.address] };

@@ -36,7 +36,8 @@ export type Coupon = {
   id: string;
   code: string;
   minAmount: number;
-  discount: number; // flat amount off
+  discount: number; // rupees off, or percent off when kind is 'percent'
+  kind?: 'amount' | 'percent'; // missing means amount
 };
 
 export type ConfirmedOrder = {

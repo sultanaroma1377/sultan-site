@@ -10,3 +10,19 @@ export function normalizeIndiaAddress<T extends object>(address: T): T & { count
 export function checkoutTotal(subtotal: number, discount = 0): number {
   return Math.max(0, subtotal - discount) + SHIPPING_CHARGE;
 }
+
+export type CouponRule = { code: string; minAmount: number; discount: number; kind?: 'amount' | 'percent' };
+
+/** Rupees a coupon takes off: a flat amount, or a percentage (at most 100%) of the merchandise subtotal, rounded to the rupee. */
+export function couponDiscount(coupon: Pick<CouponRule, 'discount' | 'kind'> | undefined, subtotal: number): number {
+  if (!coupon) return 0;
+  const value = Math.max(0, Number(coupon.discount) || 0);
+  return coupon.kind === 'percent' ? Math.round(subtotal * Math.min(100, value) / 100) : value;
+}
+
+/** The coupon matching a typed code (any letter case) whose minimum purchase the subtotal reaches. */
+export function findCoupon<T extends CouponRule>(coupons: T[], code: string, subtotal: number): T | undefined {
+  const wanted = code.trim().toLowerCase();
+  if (!wanted) return undefined;
+  return coupons.find(c => c.code.trim().toLowerCase() === wanted && subtotal >= Number(c.minAmount));
+}

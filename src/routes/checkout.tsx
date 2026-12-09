@@ -5,11 +5,11 @@ import { UserFooter } from "@/components/UserFooter";
 import { store, useStore } from "@/lib/store";
 import { Button } from "@/components/ui/button";
 import { optionalWhatsapp, previousReceivers } from "@/lib/customer-rules";
-import { checkoutCustomer } from "@/lib/browser-api";
+import { checkoutCustomer, latestCoupons } from "@/lib/browser-api";
 import { flushCustomerChanges, refreshCustomer } from "@/lib/customer-sync";
 import { toast } from "sonner";
-import type { Address } from "@/lib/types";
-import { checkoutTotal, DELIVERY_COUNTRY, normalizeIndiaAddress, SHIPPING_CHARGE } from "@/lib/checkout-rules";
+import type { Address, Coupon } from "@/lib/types";
+import { checkoutTotal, couponDiscount, findCoupon, DELIVERY_COUNTRY, normalizeIndiaAddress, SHIPPING_CHARGE } from "@/lib/checkout-rules";
 
 export const Route = createFileRoute("/checkout")({
   component: CheckoutPage,
@@ -37,6 +37,10 @@ function CheckoutPage() {
   const [showNewAddr, setShowNewAddr] = useState((current?.addresses.length ?? 0) === 0);
   const [receiver, setReceiver] = useState({ name: "", phone: "", whatsapp: "" });
   const [couponCode, setCouponCode] = useState("");
+  const [appliedCode, setAppliedCode] = useState("");
+  const [liveCoupons, setLiveCoupons] = useState<Coupon[] | null>(null);
+  const [couponMsg, setCouponMsg] = useState("");
+  const [checkingCoupon, setCheckingCoupon] = useState(false);
 
   const items = useMemo(
     () =>
@@ -50,8 +54,26 @@ function CheckoutPage() {
   );
 
   const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
-  const appliedCoupon = coupons.find((c) => c.code.trim().toLowerCase() === couponCode.trim().toLowerCase() && subtotal >= c.minAmount);
-  const total = checkoutTotal(subtotal, appliedCoupon?.discount ?? 0);
+  const appliedCoupon = findCoupon(liveCoupons ?? coupons, appliedCode, subtotal);
+  const discount = Math.min(subtotal, couponDiscount(appliedCoupon, subtotal));
+  const total = checkoutTotal(subtotal, discount);
+
+  const applyCoupon = async () => {
+    const code = couponCode.trim();
+    if (!code || checkingCoupon) return;
+    setCheckingCoupon(true);
+    try {
+      const fresh = await latestCoupons();
+      setLiveCoupons(fresh);
+      if (findCoupon(fresh, code, subtotal)) { setAppliedCode(code); setCouponMsg(""); }
+      else {
+        setAppliedCode("");
+        const sameCode = fresh.find(c => c.code.trim().toLowerCase() === code.toLowerCase());
+        setCouponMsg(sameCode ? `This coupon needs a purchase of at least ₹${Number(sameCode.minAmount).toLocaleString("en-IN")}.` : "This coupon code is not valid.");
+      }
+    } catch { setAppliedCode(""); setCouponMsg("Could not check the coupon. Try again."); }
+    finally { setCheckingCoupon(false); }
+  };
 
   if (!current) return <div className="p-12 text-center">Please login.</div>;
 
@@ -74,7 +96,7 @@ function CheckoutPage() {
     setBusy(true);
     try {
       await flushCustomerChanges();
-      await checkoutCustomer({ data: { address, receiverName: receiver.name, receiverPhone: receiver.phone, receiverWhatsapp: receiver.whatsapp, couponCode: couponCode.trim() } });
+      await checkoutCustomer({ data: { address, receiverName: receiver.name, receiverPhone: receiver.phone, receiverWhatsapp: receiver.whatsapp, couponCode: appliedCoupon ? appliedCode : "" } });
       await refreshCustomer();
       setStep("done");
     } catch (error) { toast.error(error instanceof Error ? error.message : "Order could not be placed"); }
@@ -129,13 +151,19 @@ function CheckoutPage() {
             <label className="block text-sm">WhatsApp number (optional)<input type="tel" autoComplete="tel" className="mt-2 w-full rounded-md border bg-background px-3 py-2 text-sm" placeholder="WhatsApp number" value={receiver.whatsapp} onChange={(e) => setReceiver({ ...receiver, whatsapp: e.target.value })} /></label>
             {!optionalWhatsapp.safeParse(receiver.whatsapp).success && <p className="text-sm text-destructive">Enter a valid WhatsApp number.</p>}
             <div className="space-y-1">
-              <input className="w-full rounded-md border bg-background px-3 py-2 text-sm" placeholder="Coupon code (optional)" value={couponCode} onChange={(e) => setCouponCode(e.target.value)} />
-              {couponCode && (appliedCoupon ? <p className="text-xs text-accent">Coupon applied: −₹{appliedCoupon.discount}</p> : <p className="text-xs text-muted-foreground">Invalid or min amount not reached.</p>)}
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+                <input aria-label="Coupon code" className="w-full min-w-0 rounded-md border bg-background px-3 py-2 text-sm" placeholder="Coupon code (optional)" value={couponCode}
+                  onChange={(e) => { setCouponCode(e.target.value); setAppliedCode(""); setCouponMsg(""); }}
+                  onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void applyCoupon(); } }} />
+                <Button type="button" variant="outline" className="shrink-0" onClick={() => void applyCoupon()} disabled={!couponCode.trim() || checkingCoupon}>{checkingCoupon ? "Checking…" : "Apply"}</Button>
+              </div>
+              {appliedCoupon && <p role="status" className="text-xs text-accent">Coupon applied: −₹{discount.toLocaleString("en-IN")}{appliedCoupon.kind === "percent" ? ` (${appliedCoupon.discount}% off)` : ""}</p>}
+              {couponMsg && <p role="alert" className="text-xs text-destructive">{couponMsg}</p>}
             </div>
 
             <div className="rounded-md border bg-card p-4 text-sm">
               <div className="flex justify-between"><span>Subtotal</span><span>₹{subtotal.toLocaleString("en-IN")}</span></div>
-              {appliedCoupon && <div className="flex justify-between text-accent"><span>Discount</span><span>−₹{appliedCoupon.discount}</span></div>}
+              {appliedCoupon && <div className="flex justify-between text-accent"><span>Discount</span><span>−₹{discount.toLocaleString("en-IN")}</span></div>}
               <div className="flex justify-between"><span>Shipping</span><span>₹{SHIPPING_CHARGE.toLocaleString("en-IN")}</span></div>
               <div className="mt-2 flex justify-between font-medium"><span>Total</span><span>₹{total.toLocaleString("en-IN")}</span></div>
             </div>

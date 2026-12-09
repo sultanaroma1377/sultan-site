@@ -24,3 +24,8 @@
 - [x] Customers stay remembered; admin logins are not remembered.
 - [x] Footer radio buttons switch between the new and old theme.
 - [ ] Confirm why a new password was refused on the live site; waits on the owner's answer about easy-to-guess passwords.
+
+# Coupons and Orders link
+- [x] Apply button at checkout that checks the coupons saved at that moment.
+- [x] Amount or percentage coupon type in Admin, honoured when the order is placed.
+- [x] Orders link before About us in the top strip.

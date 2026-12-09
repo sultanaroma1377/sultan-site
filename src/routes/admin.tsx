@@ -517,19 +517,25 @@ function CartTab() {
 
 function CouponsTab() {
   const coupons = useStore((s) => s.coupons);
-  const [draft, setDraft] = useState({ code: "", minAmount: 0, discount: 0 });
+  const [draft, setDraft] = useState<{ code: string; minAmount: number; discount: number; kind: "amount" | "percent" }>({ code: "", minAmount: 0, discount: 0, kind: "amount" });
   return (
     <div className="mt-6 space-y-4">
       <Card title="Create coupon">
+        <fieldset className="mb-3 flex flex-wrap gap-4 text-sm">
+          <legend className="mb-1 text-muted-foreground">Discount type</legend>
+          <label className="flex items-center gap-2"><input type="radio" name="coupon-kind" checked={draft.kind === "amount"} onChange={() => setDraft({ ...draft, kind: "amount" })} />Amount (₹)</label>
+          <label className="flex items-center gap-2"><input type="radio" name="coupon-kind" checked={draft.kind === "percent"} onChange={() => setDraft({ ...draft, kind: "percent" })} />Percentage (%)</label>
+        </fieldset>
         <div className="grid gap-3 md:grid-cols-3">
           <input className="rounded-md border bg-background px-3 py-2 text-sm" placeholder="Code e.g. BLOOM10" value={draft.code} onChange={(e) => setDraft({ ...draft, code: e.target.value })} />
           <input type="number" className="rounded-md border bg-background px-3 py-2 text-sm" placeholder="Min purchase amount" value={draft.minAmount || ""} onChange={(e) => setDraft({ ...draft, minAmount: Number(e.target.value) })} />
-          <input type="number" className="rounded-md border bg-background px-3 py-2 text-sm" placeholder="Discount amount (₹)" value={draft.discount || ""} onChange={(e) => setDraft({ ...draft, discount: Number(e.target.value) })} />
+          <input type="number" className="rounded-md border bg-background px-3 py-2 text-sm" placeholder={draft.kind === "percent" ? "Discount percentage (%)" : "Discount amount (₹)"} min={0} max={draft.kind === "percent" ? 100 : undefined} value={draft.discount || ""} onChange={(e) => setDraft({ ...draft, discount: Number(e.target.value) })} />
         </div>
         <Button className="mt-3" onClick={() => {
-          if (!draft.code.trim() || draft.discount <= 0) { toast.error("Enter a code and a discount amount"); return; }
+          if (!draft.code.trim() || draft.discount <= 0) { toast.error("Enter a code and a discount"); return; }
+          if (draft.kind === "percent" && draft.discount > 100) { toast.error("Percentage cannot be more than 100"); return; }
           store.set((s) => ({ ...s, coupons: [...s.coupons, { id: Math.random().toString(36).slice(2, 10), ...draft, code: draft.code.trim().toUpperCase() }] }));
-          setDraft({ code: "", minAmount: 0, discount: 0 });
+          setDraft({ code: "", minAmount: 0, discount: 0, kind: draft.kind });
           toast.success("Coupon created");
         }}>Add coupon</Button>
       </Card>
@@ -539,7 +545,7 @@ function CouponsTab() {
             <div key={c.id} className="flex items-center justify-between rounded-md border p-3 text-sm">
               <div>
                 <div className="font-mono font-medium">{c.code}</div>
-                <div className="text-muted-foreground">Min ₹{c.minAmount} · −₹{c.discount}</div>
+                <div className="text-muted-foreground">Min ₹{c.minAmount} · {c.kind === "percent" ? `−${c.discount}%` : `−₹${c.discount}`}</div>
               </div>
               <Button size="sm" variant="destructive" onClick={() => store.set((s) => ({ ...s, coupons: s.coupons.filter((x) => x.id !== c.id) }))}>Delete</Button>
             </div>

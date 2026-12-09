@@ -16,6 +16,7 @@ function NavLinks({ className }: { className: string }) {
     <nav aria-label="Main" className={className}>
       <Link to="/" activeOptions={{ exact: true }} className={navLink}>Home</Link>
       <Link to="/products" search={{ q: "" }} activeOptions={{ includeSearch: false }} className={navLink}>Shop</Link>
+      <Link to="/orders" className={navLink}>Orders</Link>
       <Link to="/about" className={navLink}>About us</Link>
     </nav>
   );
