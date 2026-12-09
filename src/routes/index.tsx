@@ -1,8 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Search } from "lucide-react";
-import { useState } from "react";
 import { UserHeader } from "@/components/UserHeader";
 import { UserFooter } from "@/components/UserFooter";
+import { BrandName } from "@/components/BrandName";
 import { HeroCarousel } from "@/components/HeroCarousel";
 import { Button } from "@/components/ui/button";
 import { useStore } from "@/lib/store";
@@ -24,56 +23,38 @@ export const Route = createFileRoute("/")({
 });
 
 function Storefront() {
-  const site = useStore((s) => s.site);
-  const [q, setQ] = useState("");
+  const tagline = useStore((s) => s.site.tagline);
   const navigate = useNavigate();
-
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
-    navigate({ to: "/products", search: { q } });
-  };
 
   return (
     <div className="relative min-h-screen">
       <UserHeader />
-      {/* The photo always spans the full screen width uncropped; the page is at least as tall as the photo. */}
-      <main className="relative isolate min-h-[56.28vw]">
-      <div className="absolute inset-x-0 top-0 -z-10">
-        <img src={homeBackground} alt="" fetchPriority="high" width={1672} height={941} className="block h-auto w-full" />
-        {/* Keeps the name and search readable over the photo in both designs. */}
-        <div aria-hidden="true" className="absolute inset-0 bg-background/25 dark:bg-background/70" />
-      </div>
+      <main>
+        {/* The photo always spans the full screen width uncropped; the name sits in the centre of its left half. */}
+        <section className="relative">
+          <img src={homeBackground} alt="" fetchPriority="high" width={1672} height={941} className="block h-auto w-full" />
+          {/* Keeps the name readable over the photo in both designs. */}
+          <div aria-hidden="true" className="absolute inset-0 bg-background/25 dark:bg-background/70" />
+          <div className="absolute inset-y-0 left-0 grid w-1/2 place-items-center px-2 text-center sm:px-6">
+            <div className="min-w-0 max-w-full">
+              <h1 className="break-words font-brand text-[clamp(1.25rem,5.2vw,5rem)] leading-tight text-brand"><BrandName /></h1>
+              {tagline && <p className="mx-auto mt-[1vw] max-w-xl text-[clamp(0.7rem,1.6vw,1.125rem)] text-muted-foreground">{tagline}</p>}
+            </div>
+          </div>
+        </section>
 
-      <div className="mx-auto max-w-6xl px-4 pt-5 md:px-6">
-        <form onSubmit={submit} className="relative mx-auto w-full max-w-xl">
-          <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Search perfumes…"
-            className="w-full rounded-full border border-border bg-card py-3 pl-11 pr-4 text-sm text-foreground placeholder:text-muted-foreground shadow-sm outline-none backdrop-blur-md focus:ring-2 focus:ring-ring"
-          />
-        </form>
-      </div>
-
-      <section>
-        <div className="mx-auto max-w-5xl px-6 py-16 text-center">
-          <h1 className="font-brand text-brand text-5xl leading-tight md:text-7xl">{site.name}</h1>
-          {site.tagline && <p className="mx-auto mt-4 max-w-xl text-base text-muted-foreground md:text-lg">{site.tagline}</p>}
+        <div className="pt-8">
+          <HeroCarousel />
         </div>
-      </section>
 
-      <HeroCarousel />
-
-      <div className="mx-auto max-w-6xl px-4 py-10 text-center md:px-6">
-        <Button
-          onClick={() => navigate({ to: "/products", search: { q: "" } })}
-          className="h-auto rounded-md px-8 py-3 text-sm font-medium"
-        >
-          Browse all perfumes
-        </Button>
-      </div>
-
+        <div className="mx-auto max-w-6xl px-4 py-10 text-center md:px-6">
+          <Button
+            onClick={() => navigate({ to: "/products", search: { q: "" } })}
+            className="h-auto rounded-md px-8 py-3 text-sm font-medium"
+          >
+            Browse all perfumes
+          </Button>
+        </div>
       </main>
 
       <UserFooter />

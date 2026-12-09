@@ -83,6 +83,7 @@ function AdminPage() {
         <Tabs defaultValue="site">
           <TabsList className="flex w-full flex-wrap gap-1 h-auto">
             <TabsTrigger value="site">Site</TabsTrigger>
+            <TabsTrigger value="about">About us</TabsTrigger>
             <TabsTrigger value="products">Products</TabsTrigger>
             <TabsTrigger value="carousel">Carousel</TabsTrigger>
             <TabsTrigger value="customers">Customers</TabsTrigger>
@@ -92,6 +93,7 @@ function AdminPage() {
             <TabsTrigger value="profit">Profit analysis</TabsTrigger>
           </TabsList>
           <TabsContent value="site"><SiteTab /></TabsContent>
+          <TabsContent value="about"><AboutTab /></TabsContent>
           <TabsContent value="products"><ProductsTab /></TabsContent>
           <TabsContent value="carousel"><CarouselTab /></TabsContent>
           <TabsContent value="customers"><CustomersTab /></TabsContent>
@@ -114,6 +116,20 @@ function Card({ children, title }: { children: React.ReactNode; title?: string }
   );
 }
 
+function AboutTab() {
+  const site = useStore((s) => s.site);
+  return (
+    <div className="mt-6">
+      <Card title="About us">
+        <label className="text-sm">Text shown on the About us page
+          <textarea rows={12} className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm" value={site.about ?? ""} onChange={(e) => store.set(s => ({ ...s, site: { ...s.site, about: e.target.value } }))} />
+        </label>
+        <p className="mt-2 text-sm text-muted-foreground">Saved as you type. Press Enter to start a new paragraph.</p>
+      </Card>
+    </div>
+  );
+}
+
 function SiteTab() {
   const site = useStore((s) => s.site);
   const draft = site;
@@ -130,6 +146,7 @@ function SiteTab() {
       <Card title="Site details">
         <div className="grid gap-3 md:grid-cols-2">
           <label className="text-sm">Name<input className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></label>
+          <label className="text-sm">Name, second line (optional, shown at half size)<input className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm" value={draft.nameLine2 ?? ""} onChange={(e) => setDraft({ ...draft, nameLine2: e.target.value })} /></label>
           <label className="text-sm">Tagline<input className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm" value={draft.tagline} onChange={(e) => setDraft({ ...draft, tagline: e.target.value })} /></label>
           <fieldset className="text-sm md:col-span-2">
             <legend>Website theme (shown to every visitor)</legend>

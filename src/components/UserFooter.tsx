@@ -1,5 +1,6 @@
 import { Facebook, Instagram, MapPin, Twitter, Globe } from "lucide-react";
 import { useStore } from "@/lib/store";
+import { BrandName } from "./BrandName";
 
 export function UserFooter() {
   const site = useStore((s) => s.site);
@@ -7,7 +8,7 @@ export function UserFooter() {
     <footer className="site-footer mt-24 border-t border-border">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 md:grid-cols-3 md:px-6">
         <div>
-          <h3 className="font-brand text-2xl text-brand">{site.name}</h3>
+          <h3 className="font-brand text-2xl text-brand"><BrandName /></h3>
           {site.tagline && <p className="mt-2 text-sm text-muted-foreground">{site.tagline}</p>}
         </div>
         {(site.address || site.phone || site.locationLink) && <div>

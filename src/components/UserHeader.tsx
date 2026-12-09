@@ -7,6 +7,19 @@ import { signOutCustomer } from "@/lib/customer-sync";
 import { Button } from "@/components/ui/button";
 import { CustomerSignIn } from './CustomerSignIn';
 import { useQueryClient } from '@tanstack/react-query';
+import { BrandName } from './BrandName';
+
+const navLink = "rounded-full px-3 py-1 text-sm hover:bg-on-gradient/15 data-[status=active]:bg-primary data-[status=active]:text-primary-foreground";
+
+function NavLinks({ className }: { className: string }) {
+  return (
+    <nav aria-label="Main" className={className}>
+      <Link to="/" activeOptions={{ exact: true }} className={navLink}>Home</Link>
+      <Link to="/products" search={{ q: "" }} activeOptions={{ includeSearch: false }} className={navLink}>Shop</Link>
+      <Link to="/about" className={navLink}>About us</Link>
+    </nav>
+  );
+}
 
 export function UserHeader() {
   const site = useStore((s) => s.site);
@@ -17,7 +30,7 @@ export function UserHeader() {
 
   return (
     <header className="site-nav sticky top-0 z-40 border-b border-border backdrop-blur-md">
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 md:px-6">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 md:px-6 md:py-4">
         <Link to="/" className="flex min-w-0 items-center gap-3">
           {site.logo ? (
             <img src={site.logo} alt={site.name} className="h-10 w-auto max-w-[160px] object-contain" />
@@ -26,8 +39,10 @@ export function UserHeader() {
               {site.name?.[0] ?? ""}
             </span>
           )}
-          <span className="min-w-0 break-words font-brand text-xl text-brand sm:text-2xl">{site.name}</span>
+          <span className="min-w-0 break-words font-brand text-xl leading-tight text-brand sm:text-2xl"><BrandName /></span>
         </Link>
+
+        <NavLinks className="hidden items-center gap-1 md:flex" />
 
         <div className="flex items-center gap-2">
           <Link to="/cart" className="relative grid h-10 w-10 place-items-center rounded-full hover:bg-on-gradient/15">
@@ -41,6 +56,7 @@ export function UserHeader() {
           <AccountSheet />
         </div>
       </div>
+      <NavLinks className="flex items-center justify-center gap-1 px-4 pb-3 md:hidden" />
     </header>
   );
 }
@@ -76,6 +92,7 @@ function AccountSheet() {
           <div className="mt-6 space-y-2 px-4">
             <Link to="/" onClick={close} className="block rounded-md px-3 py-2 hover:bg-on-gradient/15">Home</Link>
             <Link to="/products" search={{ q: "" }} onClick={close} className="block rounded-md px-3 py-2 hover:bg-on-gradient/15">Shop</Link>
+            <Link to="/about" onClick={close} className="block rounded-md px-3 py-2 hover:bg-on-gradient/15">About us</Link>
             <Link to="/favorites" onClick={close} className="block rounded-md px-3 py-2 hover:bg-on-gradient/15">Favorites</Link>
             <Link to="/cart" onClick={close} className="block rounded-md px-3 py-2 hover:bg-on-gradient/15">Cart</Link>
             <div className="my-3 h-px bg-border" />
