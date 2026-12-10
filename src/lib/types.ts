@@ -75,6 +75,7 @@ export type SiteSettings = {
   name: string;
   nameLine2?: string; // optional second line of the business name, shown at half size
   about?: string; // About us page text, typed in Admin
+  aboutStyles?: import("./about-formatting").AboutStyle[]; // safe font/size ranges within About us text
   logo?: string; // dataURL
   tagline: string;
   social: { instagram?: string; facebook?: string; twitter?: string };

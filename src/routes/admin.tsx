@@ -16,6 +16,7 @@ import { adminSignIn, adminSignOut } from "@/lib/cloud-sync";
 import { PasswordInput } from "@/components/PasswordInput";
 import { createDispatchScanner } from "@/lib/dispatch-scanner";
 import { ProfitDashboard } from "@/components/ProfitDashboard";
+import { AboutEditor } from "@/components/AboutEditor";
 
 function shrinkImage(file: File, max = 900): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -117,14 +118,10 @@ function Card({ children, title }: { children: React.ReactNode; title?: string }
 }
 
 function AboutTab() {
-  const site = useStore((s) => s.site);
   return (
     <div className="mt-6">
       <Card title="About us">
-        <label className="text-sm">Text shown on the About us page
-          <textarea rows={12} className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm" value={site.about ?? ""} onChange={(e) => store.set(s => ({ ...s, site: { ...s.site, about: e.target.value } }))} />
-        </label>
-        <p className="mt-2 text-sm text-muted-foreground">Saved as you type. Press Enter to start a new paragraph.</p>
+        <AboutEditor />
       </Card>
     </div>
   );

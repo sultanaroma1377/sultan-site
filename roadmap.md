@@ -29,3 +29,8 @@
 - [x] Apply button at checkout that checks the coupons saved at that moment.
 - [x] Amount or percentage coupon type in Admin, honoured when the order is placed.
 - [x] Orders link before About us in the top strip.
+
+# About us text formatting
+- [x] Add selected-text font and size controls with six fonts including Yuzarsif.
+- [x] Preserve existing text and store formatting with site settings; show a shared safe preview and public page.
+- [x] Verify formatting, editing and public rendering with six regression tests and isolated browser checks at desktop/mobile sizes.
