@@ -17,6 +17,7 @@ import { PasswordInput } from "@/components/PasswordInput";
 import { createDispatchScanner } from "@/lib/dispatch-scanner";
 import { ProfitDashboard } from "@/components/ProfitDashboard";
 import { AboutEditor } from "@/components/AboutEditor";
+import { OrderQr } from "@/components/OrderQr";
 
 function shrinkImage(file: File, max = 900): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -680,6 +681,7 @@ function OrdersTab() {
                     )}
                     <Button size="sm" variant="outline" onClick={() => printSingleA5(o, true)}>Print A5</Button>
                     <Button size="sm" variant="outline" onClick={() => printSingleA5(o)}>Download A5</Button>
+                    <OrderQr order={o} />
                   </div>
                 </div>
               </div>
