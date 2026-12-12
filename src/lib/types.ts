@@ -46,6 +46,9 @@ export type ConfirmedOrder = {
   items: { productId: string; name: string; price: number; qty: number; buyingPrice?: number }[];
   total: number;
   shippingCharge?: number;
+  subtotal?: number;
+  discountAmount?: number;
+  coupon?: { code: string; kind: 'amount' | 'percent'; value: number };
   address: Address;
   receiverName: string;
   receiverPhone: string;

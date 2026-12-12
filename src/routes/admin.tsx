@@ -18,6 +18,7 @@ import { createDispatchScanner } from "@/lib/dispatch-scanner";
 import { ProfitDashboard } from "@/components/ProfitDashboard";
 import { AboutEditor } from "@/components/AboutEditor";
 import { OrderQr } from "@/components/OrderQr";
+import { OrderPriceDetails } from "@/components/OrderPriceDetails";
 
 function shrinkImage(file: File, max = 900): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -663,8 +664,9 @@ function OrdersTab() {
                       {o.receiverWhatsapp && <div className="text-sm">WhatsApp: {o.receiverWhatsapp}</div>}
                       <div className="text-sm">{o.address.line1}, {o.address.city}, {o.address.state} - {o.address.pincode}, {o.address.country ?? 'India'}</div>
                       <ul className="mt-2 text-sm text-muted-foreground">
-                        {o.items.map((i) => <li key={i.productId}>• {i.name} × {i.qty}</li>)}
+                        {o.items.map((i) => <li key={i.productId} className="py-1"><span className="font-medium text-foreground">{i.name} × {i.qty} · ₹{(i.price * i.qty).toLocaleString("en-IN")}</span><span className="block break-words text-xs">SKU: {i.productId} · ₹{i.price.toLocaleString("en-IN")} each</span></li>)}
                       </ul>
+                      <OrderPriceDetails order={o} />
                     </div>
                   </label>
                   <div className="flex flex-col gap-2">

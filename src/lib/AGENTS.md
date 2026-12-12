@@ -1,3 +1,4 @@
 - Coupon matching and discount maths live in checkout-rules.ts and are mirrored by the `validate_checkout_order` database trigger; change both together so the shown total equals the charged total.
 - About us formatting uses tested font/size text ranges in site settings and the shared AboutText renderer, never raw HTML, to preserve selected-text styles safely during edits.
 - Order invoice QR payloads come from the tested order-invoice.ts helper (sultan.invoice v1, sku = stored product id) and are separate from the printed dispatch-label QR, so scanning dispatch labels keeps working.
+- Snapshot validated coupons in checkout JSON and share order-details.ts / OrderPriceDetails between both panels; legacy savings use stored totals without guessing historical codes.

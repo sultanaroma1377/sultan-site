@@ -4,6 +4,7 @@ import { Check, ChevronDown, Copy } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from './ui/button';
 import { OrderReview } from './OrderReview';
+import { OrderPriceDetails } from './OrderPriceDetails';
 import type { ConfirmedOrder } from '@/lib/types';
 
 const datetime = (value: number) => new Date(value).toLocaleString();
@@ -40,9 +41,8 @@ export function CustomerOrder({ order }: { order: ConfirmedOrder }) {
         <span className="font-semibold text-primary">Tracking</span>{order.courierName && <span>{order.courierName} ·</span>}<strong className="break-all font-mono text-base">{order.courierNo}</strong>
         <Button size="sm" className="ml-auto" onClick={() => { void navigator.clipboard.writeText(order.courierNo ?? '').then(() => toast.success('Tracking number copied')).catch(() => window.prompt('Copy tracking number', order.courierNo)); }}><Copy className="h-3.5 w-3.5" />Copy</Button>
       </div> : <p className="mb-5 text-sm">Tracking details will be added soon.</p>)}
-      <ul className="divide-y">{order.items.map(item => <li key={item.productId} className="flex justify-between gap-3 py-3"><div className="min-w-0"><Link to="/product/$id" params={{ id: item.productId }} className="break-words text-sm font-medium hover:underline">{item.name} × {item.qty}</Link><OrderReview order={order} productId={item.productId} name={item.name} /></div><span className="shrink-0 text-sm">₹{(item.price * item.qty).toLocaleString('en-IN')}</span></li>)}</ul>
-      {order.shippingCharge !== undefined && <div className="mt-4 flex justify-between border-t pt-4 text-sm"><span>Shipping</span><span>₹{order.shippingCharge.toLocaleString('en-IN')}</span></div>}
-      <div className={`flex justify-between font-semibold ${order.shippingCharge === undefined ? 'mt-4 border-t pt-4' : 'mt-2'}`}><span>Total</span><span>₹{order.total.toLocaleString('en-IN')}</span></div>
+      <ul className="divide-y">{order.items.map(item => <li key={item.productId} className="flex justify-between gap-3 py-3"><div className="min-w-0"><Link to="/product/$id" params={{ id: item.productId }} className="break-words text-sm font-medium hover:underline">{item.name} × {item.qty}</Link><p className="mt-1 break-words text-xs text-muted-foreground">SKU: {item.productId} · ₹{item.price.toLocaleString('en-IN')} each</p><OrderReview order={order} productId={item.productId} name={item.name} /></div><span className="shrink-0 text-sm">₹{(item.price * item.qty).toLocaleString('en-IN')}</span></li>)}</ul>
+      <OrderPriceDetails order={order} />
     </div>}
   </article>;
 }
