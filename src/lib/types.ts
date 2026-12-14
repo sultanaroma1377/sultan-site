@@ -86,5 +86,6 @@ export type SiteSettings = {
   locationLink?: string;
   address: string;
   phone?: string;
+  calendarImage?: string; // picture behind the home page's floating calendar box; no picture hides the box
   theme?: 'new' | 'old'; // whole-site design chosen in Admin; missing means new
 };

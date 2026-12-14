@@ -42,3 +42,4 @@
 - Site designs are token overrides under `.theme-luxe` in src/styles.css, chosen in Admin as the shop setting `site.theme`, cached per browser for a pre-paint script and applied by src/lib/theme.ts; components keep semantic tokens so both designs stay in sync.
 - Keep images the storefront needs (home background, icons) as bundled files or files in public/, not Lovable CDN pointers; the Netlify copy of the site cannot serve CDN pointer URLs.
 - Render the business name through the shared BrandName component (optional half-size second line from site settings); About us text lives in site settings and shows at /about, so name and page copy stay consistent across header, home and footer.
+- The home page's floating calendar box and /calendar page read site.calendarImage; the picture is fetched to a file before the click because stored photo links are cross-origin and phones drop late downloads.

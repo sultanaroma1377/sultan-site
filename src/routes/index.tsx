@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { UserHeader } from "@/components/UserHeader";
 import { UserFooter } from "@/components/UserFooter";
 import { BrandName } from "@/components/BrandName";
@@ -24,6 +24,7 @@ export const Route = createFileRoute("/")({
 
 function Storefront() {
   const tagline = useStore((s) => s.site.tagline);
+  const calendarImage = useStore((s) => s.site.calendarImage);
   const navigate = useNavigate();
 
   return (
@@ -57,6 +58,11 @@ function Storefront() {
         </div>
       </main>
 
+      {calendarImage && (
+        <Link to="/calendar" className="fixed bottom-4 right-4 z-40 max-w-[9.5rem] rounded-lg border border-primary/40 bg-primary px-3 py-2 text-center text-xs font-semibold leading-snug text-primary-foreground shadow-lg transition-transform hover:scale-105 sm:max-w-none sm:text-sm">
+          One page calendar 2027
+        </Link>
+      )}
       <UserFooter />
     </div>
   );

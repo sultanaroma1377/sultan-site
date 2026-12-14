@@ -43,3 +43,6 @@
 # Admin login limit and customer deletion
 - [x] Delete customer button in Admin → Customers (account and sign-in removed, orders kept as the owner chose).
 - [x] Limit of two wrong admin logins per minute: declined by the owner (lock-out risk); not built.
+
+# One page calendar 2027
+- [x] Floating box on the home page opening a calendar page with Download and Share; image uploaded in Admin → Site.
