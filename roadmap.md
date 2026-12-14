@@ -41,5 +41,5 @@
 - [x] Check regression tests and both order displays (isolated browser responses; real checkout not exercised).
 
 # Admin login limit and customer deletion
-- [x] Delete customer button in Admin → Customers (account and sign-in removed, orders kept unless the owner answers otherwise).
+- [x] Delete customer button in Admin → Customers (account and sign-in removed, orders kept as the owner chose).
 - [x] Limit of two wrong admin logins per minute: declined by the owner (lock-out risk); not built.
