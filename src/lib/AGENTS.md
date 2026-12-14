@@ -3,3 +3,4 @@
 - Order invoice QR payloads come from the tested order-invoice.ts helper (sultan.invoice v1, sku = stored product id) and are separate from the printed dispatch-label QR, so scanning dispatch labels keeps working.
 - Snapshot validated coupons in checkout JSON and share order-details.ts / OrderPriceDetails between both panels; legacy savings use stored totals without guessing historical codes.
 - Customer deletion runs only in the session-checked admin-accounts endpoint (sign-in identity first, then the account row); orders keep their JSON and lose only the account link, so sales history stays intact.
+- The home page's floating calendar box and /calendar page read site.calendarImage; the picture is fetched to a file before the click because stored photo links are cross-origin and phones drop late downloads.
