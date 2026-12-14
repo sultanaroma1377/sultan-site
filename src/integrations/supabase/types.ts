@@ -70,20 +70,20 @@ export type Database = {
       customer_orders: {
         Row: {
           created_at: string
-          customer_id: string
+          customer_id: string | null
           data: NonNullable<Json>
           id: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
-          customer_id: string
+          customer_id?: string | null
           data: NonNullable<Json>
           id?: string
         }
         Update: {
           created_at?: string
-          customer_id?: string
+          customer_id?: string | null
           data?: NonNullable<Json>
           id?: string
         }

@@ -23,7 +23,7 @@
 - [x] Forgot password verifies the code before asking for the new password; reusing the current password is accepted.
 - [x] Customers stay remembered; admin logins are not remembered.
 - [x] Footer radio buttons switch between the new and old theme.
-- [ ] Confirm why a new password was refused on the live site; waits on the owner's answer about easy-to-guess passwords.
+- [x] Passwords need only 6 characters; the leaked-password check is off at the owner's request.
 
 # Coupons and Orders link
 - [x] Apply button at checkout that checks the coupons saved at that moment.
@@ -39,3 +39,7 @@
 - [x] Preserve validated coupon details and discount amount on new orders in both checkout paths.
 - [x] Show shared full price breakdown in Admin and customer orders with honest legacy fallback.
 - [x] Check regression tests and both order displays (isolated browser responses; real checkout not exercised).
+
+# Admin login limit and customer deletion
+- [x] Delete customer button in Admin → Customers (account and sign-in removed, orders kept unless the owner answers otherwise).
+- [ ] Limit of two wrong admin logins per minute per admin; waits on the owner's answer about the lock-out tradeoff.

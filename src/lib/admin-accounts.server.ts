@@ -16,6 +16,7 @@ export const adminActionSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('add'), username, password: newPassword }),
   z.object({ action: z.literal('remove'), username: z.string().trim().toLowerCase().min(1).max(30) }),
   z.object({ action: z.literal('update'), username: username.optional(), password: newPassword.optional() }),
+  z.object({ action: z.literal('delete-customer'), customerId: z.string().uuid() }),
 ]);
 async function db() { return (await import('@/integrations/supabase/client.server')).supabaseAdmin; }
 // Each admin gets a hidden sign-in identity so database rules can recognise them; it is never a customer email.
@@ -80,6 +81,19 @@ export async function adminAction(token: string | null, input: z.infer<typeof ad
       if (updated.error) throw new AdminError('Changes not saved.', 503);
       if (changes.username) me.username = changes.username;
     }
+  } else if (input.action === 'delete-customer') {
+    const target = await admin.from('customer_accounts').select('id,auth_user_id').eq('id', input.customerId).maybeSingle();
+    if (target.error) throw new AdminError('Customer not deleted.', 503);
+    if (!target.data) throw new AdminError('Customer not found.');
+    // The sign-in identity goes first: if that fails, nothing else has changed and the delete can be retried.
+    if (target.data.auth_user_id) {
+      const gone = await admin.auth.admin.deleteUser(target.data.auth_user_id);
+      if (gone.error && gone.error.status !== 404) throw new AdminError('Customer not deleted.', 503);
+    }
+    await admin.from('shop_sessions').delete().eq('customer_id', target.data.id);
+    // Their orders stay on record; the database only clears the link to the account.
+    const removed = await admin.from('customer_accounts').delete().eq('id', target.data.id);
+    if (removed.error) throw new AdminError('Customer not deleted.', 503);
   }
   const list = await admin.from('admin_accounts').select('username').order('created_at');
   if (list.error) throw new AdminError('Could not load admins.', 503);

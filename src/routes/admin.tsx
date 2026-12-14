@@ -11,7 +11,7 @@ import type { Product, ConfirmedOrder } from "@/lib/types";
 import { mapSheetProducts, mergeSheetProducts, type EcoVariant } from "@/lib/sheet-mapping";
 import { productGroups } from "@/lib/product-groups";
 import { refreshAdminActivity } from "@/lib/customer-sync";
-import { updateCustomerOrder, adminAccounts } from "@/lib/browser-api";
+import { updateCustomerOrder, adminAccounts, deleteCustomer } from "@/lib/browser-api";
 import { adminSignIn, adminSignOut } from "@/lib/cloud-sync";
 import { PasswordInput } from "@/components/PasswordInput";
 import { createDispatchScanner } from "@/lib/dispatch-scanner";
@@ -432,8 +432,14 @@ function CustomersTab() {
   const customers = useStore((s) => s.customers);
   const products = useStore((s) => s.products);
   const [selected, setSelected] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const allOrders = useStore((s) => s.orders);
   const sel = customers.find((c) => c.id === selected);
+  function remove(id: string, name: string) {
+    if (!confirm(`Delete ${name} permanently? They will have to create a new account. Their past orders stay in Orders.`)) return;
+    setDeleting(true);
+    void deleteCustomer(id).then(refreshAdminActivity).then(() => { setSelected(null); toast.success("Customer deleted"); }).catch((e: Error) => toast.error(e.message || "Customer not deleted")).finally(() => setDeleting(false));
+  }
   return (
     <div className="mt-6 grid gap-4 md:grid-cols-[260px_1fr]">
       <Card title={`Customers (${customers.length})`}>
@@ -449,6 +455,7 @@ function CustomersTab() {
       <Card title={sel ? `Activity — ${sel.username}` : "Select a customer"}>
         {sel && (
           <div className="space-y-4">
+            <Button size="sm" variant="destructive" disabled={deleting} onClick={() => remove(sel.id, sel.username)}>{deleting ? "Deleting…" : "Delete customer"}</Button>
             <section>
               <h4 className="font-serif text-lg">Order history</h4>
               <ul className="mt-2 space-y-2 text-sm">

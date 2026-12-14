@@ -109,6 +109,6 @@ export async function setAccountPassword(email: string, password: string, create
   // Choosing the password already in use is fine: it stays as it is.
   if (result.error.code === 'same_password') return;
   console.error('Password not saved', result.error.code, result.error.message);
-  if (result.error.code === 'weak_password') throw new OtpSessionError(`This password was refused as too easy to guess: ${result.error.message}`, 400);
+  if (result.error.code === 'weak_password') throw new OtpSessionError(`This password was refused: ${result.error.message}`, 400);
   throw new OtpSessionError('Password could not be saved right now. Please try again.', 503);
 }

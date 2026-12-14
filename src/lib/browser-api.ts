@@ -120,7 +120,7 @@ export const getProfitAdjustments = () => readShopData<ProfitAdjustments>('profi
 export async function saveProfitAdjustments({ data }: { data: ProfitAdjustments }) { await writeShopData('profit-adjustments', data); return data; }
 type AdminList = { admins: string[]; me: string };
 /** Admin usernames live in a locked table; changes go through the session-checked Cloud endpoint. */
-export async function adminAccounts(body: { action: 'list' } | { action: 'add'; username: string; password: string } | { action: 'remove'; username: string } | { action: 'update'; username?: string; password?: string }): Promise<AdminList> {
+export async function adminAccounts(body: { action: 'list' } | { action: 'add'; username: string; password: string } | { action: 'remove'; username: string } | { action: 'update'; username?: string; password?: string } | { action: 'delete-customer'; customerId: string }): Promise<AdminList> {
   const { data } = await adminDb().auth.getSession();
   const res = await fetch(sessionEndpoint(window.location.origin).replace(OTP_SESSION_PATH, '/api/public/admin-accounts'), { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session?.access_token ?? ''}` }, body: JSON.stringify(body) });
   const out = await res.json().catch(() => ({})) as Partial<AdminList> & { error?: string };
@@ -129,6 +129,8 @@ export async function adminAccounts(body: { action: 'list' } | { action: 'add'; 
 }
 
 /** Upload embedded photos to private storage and replace them with long-lived signed links. */
+/** Permanently removes a customer's account and sign-in; the Cloud endpoint rechecks the admin session. */
+export async function deleteCustomer(customerId: string) { await adminAccounts({ action: 'delete-customer', customerId }); }
 export async function storeCatalogImages(value: unknown, cache = new Map<string, string>()): Promise<unknown> {
   if (typeof value === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(value)) {
     const mime = value.slice(5, value.indexOf(';'));
