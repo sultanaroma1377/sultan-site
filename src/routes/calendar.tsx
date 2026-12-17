@@ -34,7 +34,7 @@ function saveFile(file: File) {
 function CalendarPage() {
   const image = useStore((s) => s.site.calendarImage);
   const status = useStore((s) => s.catalogStatus);
-  // The picture is fetched ahead of the click so Download and Share still work on phones.
+  // The picture is fetched ahead of the click so Download still works on phones.
   const [file, setFile] = useState<File | null>(null);
 
   useEffect(() => {
@@ -50,11 +50,10 @@ function CalendarPage() {
   const share = async () => {
     const link = window.location.href;
     try {
-      if (file && navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: TITLE });
-      else if (navigator.share) await navigator.share({ title: TITLE, url: link });
+      if (navigator.share) await navigator.share({ title: TITLE, url: link });
       else { await navigator.clipboard.writeText(link); toast.success("Link copied"); }
     } catch (e) {
-      if ((e as DOMException).name !== "AbortError") toast.error("Could not share. Try Download instead.");
+      if ((e as DOMException).name !== "AbortError") toast.error("Could not share the link. Try again.");
     }
   };
 
@@ -63,12 +62,12 @@ function CalendarPage() {
       <UserHeader />
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 md:px-6">
         <h1 className="text-center font-serif text-3xl md:text-4xl">{TITLE}</h1>
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          {image && <Button onClick={download} disabled={!file}>Download</Button>}
+          <Button variant="outline" onClick={() => void share()}>Share</Button>
+        </div>
         {image ? (
           <>
-            <div className="mt-6 flex flex-wrap justify-center gap-3">
-              <Button onClick={download} disabled={!file}>Download</Button>
-              <Button variant="outline" onClick={() => void share()}>Share</Button>
-            </div>
             <img src={image} alt={TITLE} className="mx-auto mt-6 h-auto w-full rounded-md border" />
           </>
         ) : (

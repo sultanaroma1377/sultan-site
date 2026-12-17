@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { UserHeader } from "@/components/UserHeader";
 import { UserFooter } from "@/components/UserFooter";
@@ -654,6 +654,12 @@ function Storefront() {
       </main>
 
       <UserFooter />
+      <Link
+        to="/calendar"
+        className="fixed bottom-5 right-5 z-50 max-w-[180px] rounded-xl border border-primary/30 bg-primary px-4 py-3 text-center text-sm font-semibold text-primary-foreground shadow-lg transition-colors hover:bg-primary/90"
+      >
+        One page calendar 2027
+      </Link>
     </div>
   );
 }

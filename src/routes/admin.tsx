@@ -166,7 +166,7 @@ function SiteTab() {
             <input id="calendar-image" type="file" accept="image/*" className="mt-1 block w-full text-sm" onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; void shrinkImage(f, 2400).then(calendarImage => { setDraft({ ...store.get().site, calendarImage }); toast.success("Calendar image saved"); }).catch(() => toast.error("Could not upload image")); e.target.value = ""; }} />
             {draft.calendarImage
               ? <div className="mt-2 flex items-end gap-3"><img src={draft.calendarImage} alt="Calendar image" className="h-32 w-auto max-w-[220px] rounded border object-contain" /><button type="button" className="text-destructive hover:underline" onClick={() => { const { calendarImage: _c, ...rest } = store.get().site; setDraft(rest); }}>Remove image</button></div>
-              : <p className="mt-1 text-xs text-muted-foreground">The floating box shows on the home page once an image is uploaded.</p>}
+              : <p className="mt-1 text-xs text-muted-foreground">Upload the image shown on the calendar page. The floating box stays visible on the home page.</p>}
           </div>
           <label className="text-sm">Instagram<input className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm" value={draft.social.instagram ?? ""} onChange={(e) => setDraft({ ...draft, social: { ...draft.social, instagram: e.target.value } })} /></label>
           <label className="text-sm">Facebook<input className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm" value={draft.social.facebook ?? ""} onChange={(e) => setDraft({ ...draft, social: { ...draft.social, facebook: e.target.value } })} /></label>
