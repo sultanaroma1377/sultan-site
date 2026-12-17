@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { UserHeader } from "@/components/UserHeader";
 import { UserFooter } from "@/components/UserFooter";
@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { useStore } from "@/lib/store";
 // Bundled file, not a Lovable CDN pointer: the Netlify copy of the site cannot serve CDN pointer URLs.
 import homeBackground from "@/assets/home-background.jpg";
+// Logo printed in gold on the front of the bottle (put the file at src/assets/sultan_logo_5.png)
+import logoUrl from "@/assets/sultan_logo_5.png";
 
 export const Route = createFileRoute("/")({
   component: Storefront,
@@ -27,9 +29,9 @@ type TH = typeof import("three");
 
 type BottleHandle = {
   click: (clientX: number, clientY: number) => void; // click on the cap: open / close it. Click on the bottle: spray (cap must be open)
-  pointer: (clientX: number, clientY: number) => void; // cursor moved: the bottle follows it only while the cursor is on the bottle
+  pointer: (clientX: number, clientY: number) => void; // cursor moved: while it is on the bottle, the bottle keeps turning with it
   leave: () => void;
-  key: (kind: "activate" | "close") => void;           // keyboard: Enter/Space opens the cap, then sprays; Escape closes the cap
+  key: (kind: "activate" | "close" | "left" | "right") => void; // keyboard: Enter/Space opens the cap, then sprays; Escape closes the cap; arrows turn the bottle
   dispose: () => void;
 };
 
@@ -72,7 +74,7 @@ function pageColors(el: HTMLElement) {
  * Three.js is imported here (in the browser only), so server rendering is unaffected.
  * It throws if WebGL or Three.js is unavailable, so the caller can show the reason.
  */
-async function createBottle(el: HTMLElement, onStage: (s: "closed" | "open") => void): Promise<BottleHandle> {
+async function createBottle(el: HTMLElement, onStage: (s: "closed" | "open") => void, logoSrc: string): Promise<BottleHandle> {
   const THREE: TH = await import("three");
   const { RoundedBoxGeometry } = await import("three/examples/jsm/geometries/RoundedBoxGeometry.js");
 
@@ -201,7 +203,7 @@ async function createBottle(el: HTMLElement, onStage: (s: "closed" | "open") => 
   const liquidRest = Float32Array.from(liquidPos.array as Float32Array);
   const liquid = new THREE.Mesh(liquidGeo, liquidMat);
   liquid.position.y = -1.1 + 0.36 + LH / 2;
-  
+
   const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.18, 48), glassMat);
   neck.position.y = 1.1 + 0.09;
 
@@ -250,6 +252,56 @@ async function createBottle(el: HTMLElement, onStage: (s: "closed" | "open") => 
 
   bottle.add(body, outline, thickBase, liquid, neck, tube, collar, pump, cap);
   bottle.position.y = -0.55;
+
+  // ---------- Gold logo on the front of the glass ----------
+  // The PNG is used as a stencil (works for dark ink on white or on transparent), filled with a gold gradient.
+  let logoTex: InstanceType<TH["CanvasTexture"]> | null = null;
+  let logoMat: InstanceType<TH["MeshPhysicalMaterial"]> | null = null;
+  let logoGeo: InstanceType<TH["PlaneGeometry"]> | null = null;
+  try {
+    const img = new Image();
+    img.src = logoSrc;
+    await img.decode();
+    const W = 1024, H = Math.max(1, Math.round((W * img.naturalHeight) / img.naturalWidth));
+    const stencil = document.createElement("canvas");
+    stencil.width = W; stencil.height = H;
+    const sx = stencil.getContext("2d", { willReadFrequently: true })!;
+    sx.drawImage(img, 0, 0, W, H);
+    const m = sx.getImageData(0, 0, W, H).data;
+    const out = document.createElement("canvas");
+    out.width = W; out.height = H;
+    const ox = out.getContext("2d", { willReadFrequently: true })!;
+    const gold = ox.createLinearGradient(0, 0, W, H);
+    gold.addColorStop(0, "#9c6b1f");
+    gold.addColorStop(0.3, "#f3d47a");
+    gold.addColorStop(0.55, "#c99a3b");
+    gold.addColorStop(0.8, "#f6df94");
+    gold.addColorStop(1, "#9c6b1f");
+    ox.fillStyle = gold;
+    ox.fillRect(0, 0, W, H);
+    const fill = ox.getImageData(0, 0, W, H);
+    for (let i = 0; i < m.length; i += 4) {
+      const lum = (0.299 * m[i]! + 0.587 * m[i + 1]! + 0.114 * m[i + 2]!) / 255;
+      const a = (m[i + 3]! / 255) * Math.min(1, (1 - lum) * 1.4);
+      fill.data[i + 3] = Math.round(a * 255);
+    }
+    ox.putImageData(fill, 0, 0);
+    logoTex = new THREE.CanvasTexture(out);
+    logoTex.colorSpace = THREE.SRGBColorSpace;
+    logoTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    logoMat = new THREE.MeshPhysicalMaterial({
+      map: logoTex, transparent: true, metalness: 0.85, roughness: 0.3, envMapIntensity: 1.8,
+      emissive: 0xffffff, emissiveMap: logoTex, emissiveIntensity: 0.3, depthWrite: false,
+    });
+    const logoH = 1.1;
+    logoGeo = new THREE.PlaneGeometry((logoH * W) / H, logoH);
+    const logo = new THREE.Mesh(logoGeo, logoMat); // front side only: it is not seen from behind the bottle
+    logo.position.set(0, 0, 0.504);
+    logo.renderOrder = 6;
+    bottle.add(logo);
+  } catch (err) {
+    console.warn("[PerfumeBottle] could not load the logo:", err);
+  }
 
   // Invisible hit areas: a generous sphere around the cap, and a fixed (non-rotating) box around the whole bottle,
   // so the bottle does not flicker between "on" and "off" while it turns under the cursor.
@@ -382,9 +434,10 @@ async function createBottle(el: HTMLElement, onStage: (s: "closed" | "open") => 
     const ttx = -gUp.x / gUp.y, ttz = -gUp.z / gUp.y;
     lq.vtx += (45 * (ttx - lq.tx) - 6.5 * lq.vtx) * dt; lq.tx += lq.vtx * dt;
     lq.vtz += (45 * (ttz - lq.tz) - 6.5 * lq.vtz) * dt; lq.tz += lq.vtz * dt;
-    // liquid lags behind the bottle's spin
-    lq.vth += (55 * (yaw - lq.th) - 5.5 * lq.vth) * dt; lq.th += lq.vth * dt;
-    const lag = clamp(lq.th - yaw, -1, 1);
+    // liquid lags behind the bottle's spin (angles are wrapped so many full turns never break it)
+    const dyaw = Math.atan2(Math.sin(yaw - lq.th), Math.cos(yaw - lq.th));
+    lq.vth += (55 * dyaw - 5.5 * lq.vth) * dt; lq.th += lq.vth * dt;
+    const lag = clamp(-dyaw, -1, 1);
     // standing waves
     lq.v1 += (-81 * lq.q1 - 2.2 * lq.v1) * dt; lq.q1 = clamp(lq.q1 + lq.v1 * dt, -0.17, 0.17);
     lq.v2 += (-121 * lq.q2 - 2.6 * lq.v2) * dt; lq.q2 = clamp(lq.q2 + lq.v2 * dt, -0.13, 0.13);
@@ -406,8 +459,11 @@ async function createBottle(el: HTMLElement, onStage: (s: "closed" | "open") => 
   };
 
   // ---------- State & interaction ----------
+  // Rotation is "dragged" by the cursor: while the cursor moves over the bottle the bottle keeps turning
+  // (as many times round as you like). When the cursor leaves, the bottle stays exactly where it is.
   let capT = 0, capGoal = 0, pumpPhase = 1, sprayLeft = 0, acc = 0;
-  let hover = false, mx = 0, my = 0, time = 0, raf = 0, stopped = false;
+  let yawTarget = 0, pitchTarget = 0, lastX: number | null = null;
+  let time = 0, raf = 0, stopped = false;
   const setCursor = (kind: "cap" | "bottle" | "none") => {
     el.style.cursor = kind === "cap" || (kind === "bottle" && capGoal === 1 && capT > 0.85) ? "pointer" : "default";
   };
@@ -439,12 +495,10 @@ async function createBottle(el: HTMLElement, onStage: (s: "closed" | "open") => 
     const dt = Math.min(clock.getDelta(), 0.05) || 0.016;
     time += dt;
 
-    // Smooth rotation that follows the cursor; gentle sway when it is away
-    const targetY = hover ? mx * Math.PI * 0.8 : Math.sin(time * 0.6) * 0.3;
-    const targetX = hover ? my * 0.25 : 0;
-    const k = 1 - Math.exp(-dt * 5);
-    bottle.rotation.y += (targetY - bottle.rotation.y) * k;
-    bottle.rotation.x += (targetX - bottle.rotation.x) * k;
+    // Smoothly follow the rotation the cursor has built up; no automatic return to the start position
+    const k = 1 - Math.exp(-dt * 6);
+    bottle.rotation.y += (yawTarget - bottle.rotation.y) * k;
+    bottle.rotation.x += (pitchTarget - bottle.rotation.x) * k;
     bottle.position.y = -0.55 + Math.sin(time * 1.2) * 0.03;
     shadow.rotation.y = bottle.rotation.y;
     (shadow.material as InstanceType<TH["MeshBasicMaterial"]>).opacity = 0.85 - (bottle.position.y + 0.55) * 4;
@@ -509,20 +563,23 @@ async function createBottle(el: HTMLElement, onStage: (s: "closed" | "open") => 
     pointer: (clientX, clientY) => {
       const where = over(clientX, clientY);
       setCursor(where);
-      // the bottle only moves while the cursor is on it (a floating open cap does not count)
-      hover = where === "bottle" || (where === "cap" && capGoal === 0);
-      if (!hover) return;
+      // the bottle only turns while the cursor is on it (a floating open cap does not count)
+      const on = where === "bottle" || (where === "cap" && capGoal === 0);
+      if (!on) { lastX = null; pitchTarget = 0; return; }
+      // moving the cursor sideways over the bottle turns it by the same amount, again and again
+      if (lastX !== null) yawTarget += (clientX - lastX) * 0.014;
+      lastX = clientX;
+      // moving up / down tips it slightly
       const r = el.getBoundingClientRect();
-      const px = ((clientX - r.left) / r.width) * 2 - 1, py = -(((clientY - r.top) / r.height) * 2 - 1);
-      const c = proj.set(0, -0.55, 0).project(camera);
-      const cx = c.x, cy = c.y;
-      const halfW = Math.abs(proj.set(0.95, -0.55, 0).project(camera).x - cx) || 0.2;
+      const py = -(((clientY - r.top) / r.height) * 2 - 1);
+      const cy = proj.set(0, -0.55, 0).project(camera).y;
       const halfH = Math.abs(proj.set(0, 0.55, 0).project(camera).y - cy) || 0.4;
-      mx = clamp((px - cx) / halfW, -1, 1);
-      my = clamp(-(py - cy) / halfH, -1, 1);
+      pitchTarget = clamp(-(py - cy) / halfH, -1, 1) * 0.25;
     },
-    leave: () => { hover = false; el.style.cursor = "default"; },
+    leave: () => { lastX = null; pitchTarget = 0; el.style.cursor = "default"; }, // the turn stays where it is
     key: kind => {
+      if (kind === "left") { yawTarget -= 0.6; return; }
+      if (kind === "right") { yawTarget += 0.6; return; }
       if (kind === "close") { if (capGoal === 1) toggleCap(); return; }
       if (capGoal === 0) toggleCap(); else spray();
     },
@@ -536,6 +593,9 @@ async function createBottle(el: HTMLElement, onStage: (s: "closed" | "open") => 
         const mat = m.material as unknown;
         (Array.isArray(mat) ? mat : [mat]).forEach(x => (x as { dispose?: () => void } | undefined)?.dispose?.());
       });
+      logoGeo?.dispose();
+      logoMat?.dispose();
+      logoTex?.dispose();
       knurlTex.dispose();
       shadowTex.dispose();
       bgTex?.dispose();
@@ -551,8 +611,8 @@ async function createBottle(el: HTMLElement, onStage: (s: "closed" | "open") => 
 
 /**
  * Interactive 3D bottle: flat rectangular glass with a thick base, light yellow liquid that sloshes,
- * a black spray collar and a knurled black cap.
- * - The bottle only turns while the cursor is on it.
+ * a gold logo on the front, a black spray collar and a knurled black cap.
+ * - Move the cursor over the bottle to turn it; it stays where you leave it.
  * - Click the cap to take it off; click the cap again to put it back.
  * - With the cap off, click the bottle to spray.
  * If the 3D view cannot start, the reason is shown in place of the bottle (and in the browser console).
@@ -568,7 +628,7 @@ function PerfumeBottle() {
     if (!el) return;
     let disposed = false;
     let handle: BottleHandle | null = null;
-    createBottle(el, setStage)
+    createBottle(el, setStage, logoUrl)
       .then(h => {
         if (disposed) { h.dispose(); return; }
         handle = h;
@@ -591,12 +651,14 @@ function PerfumeBottle() {
         <div
           role="button"
           tabIndex={0}
-          aria-label={stage === "closed" ? "3D perfume bottle. Press Enter to open the cap." : "3D perfume bottle. Press Enter to spray, Escape to close the cap."}
+          aria-label={stage === "closed" ? "3D perfume bottle. Press Enter to open the cap, arrow keys to turn it." : "3D perfume bottle. Press Enter to spray, Escape to close the cap, arrow keys to turn it."}
           className="relative h-[460px] w-full touch-pan-y select-none overflow-hidden rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring md:h-[560px]"
           onClick={e => api.current?.click(e.clientX, e.clientY)}
           onKeyDown={e => {
             if (e.key === "Enter" || e.key === " ") { e.preventDefault(); api.current?.key("activate"); }
             else if (e.key === "Escape") api.current?.key("close");
+            else if (e.key === "ArrowLeft") { e.preventDefault(); api.current?.key("left"); }
+            else if (e.key === "ArrowRight") { e.preventDefault(); api.current?.key("right"); }
           }}
           onPointerMove={e => api.current?.pointer(e.clientX, e.clientY)}
           onPointerLeave={() => api.current?.leave()}
@@ -654,12 +716,6 @@ function Storefront() {
       </main>
 
       <UserFooter />
-      <Link
-        to="/calendar"
-        className="fixed bottom-5 right-5 z-50 max-w-[180px] rounded-xl border border-primary/30 bg-primary px-4 py-3 text-center text-sm font-semibold text-primary-foreground shadow-lg transition-colors hover:bg-primary/90"
-      >
-        One page calendar 2027
-      </Link>
     </div>
   );
 }
