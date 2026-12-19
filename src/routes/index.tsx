@@ -344,31 +344,46 @@ async function createBottle(el: HTMLElement, onStage: (s: "closed" | "open") => 
   const baseSize = new Float32Array(N);
   const sizeArr = new Float32Array(N);
   const alphaArr = new Float32Array(N);
+  const colorArr = new Float32Array(N * 3); // violet <-> cyan per particle
+  const twArr = new Float32Array(N);        // twinkle phase per particle
   const mistGeo = new THREE.BufferGeometry();
   const posAttr = new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage);
   const sizeAttr = new THREE.BufferAttribute(sizeArr, 1).setUsage(THREE.DynamicDrawUsage);
   const alphaAttr = new THREE.BufferAttribute(alphaArr, 1).setUsage(THREE.DynamicDrawUsage);
+  const colorAttr = new THREE.BufferAttribute(colorArr, 3).setUsage(THREE.DynamicDrawUsage);
+  const twAttr = new THREE.BufferAttribute(twArr, 1).setUsage(THREE.DynamicDrawUsage);
+  mistGeo.setAttribute("aColor", colorAttr);
+  mistGeo.setAttribute("aTw", twAttr);
   mistGeo.setAttribute("position", posAttr);
   mistGeo.setAttribute("aSize", sizeAttr);
   mistGeo.setAttribute("aAlpha", alphaAttr);
+  // Glittering violet and cyan mist: soft glow plus twinkling four-point sparkles
   const mistMat = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
-    uniforms: { uScale: { value: 600 }, uColor: { value: new THREE.Color(0xfff1b8) } },
+    uniforms: { uScale: { value: 600 }, uTime: { value: 0 } },
     vertexShader: `
-      attribute float aSize; attribute float aAlpha; varying float vAlpha; uniform float uScale;
+      attribute float aSize; attribute float aAlpha; attribute vec3 aColor; attribute float aTw;
+      varying float vAlpha; varying vec3 vColor; varying float vTw; uniform float uScale;
       void main() {
-        vAlpha = aAlpha;
+        vAlpha = aAlpha; vColor = aColor; vTw = aTw;
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         gl_PointSize = aSize * uScale / -mv.z;
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: `
-      varying float vAlpha; uniform vec3 uColor;
+      varying float vAlpha; varying vec3 vColor; varying float vTw; uniform float uTime;
       void main() {
-        float d = length(gl_PointCoord - 0.5);
-        float a = smoothstep(0.5, 0.0, d);
-        gl_FragColor = vec4(uColor, a * a * vAlpha);
+        vec2 p = gl_PointCoord - 0.5;
+        float d = length(p);
+        float glow = smoothstep(0.5, 0.0, d);
+        glow *= glow;
+        float star = max(0.0, 1.0 - abs(p.x) * 12.0) * max(0.0, 1.0 - abs(p.y) * 2.0)
+                   + max(0.0, 1.0 - abs(p.y) * 12.0) * max(0.0, 1.0 - abs(p.x) * 2.0);
+        float tw = pow(0.5 + 0.5 * sin(uTime * 16.0 + vTw * 40.0), 3.0);
+        vec3 col = mix(vColor, vec3(1.0), clamp(star * tw * 0.9 + glow * 0.22, 0.0, 1.0));
+        float a = (glow * 0.7 + star * tw) * vAlpha;
+        gl_FragColor = vec4(col, a);
       }`,
   });
   const mist = new THREE.Points(mistGeo, mistMat);
@@ -392,7 +407,12 @@ async function createBottle(el: HTMLElement, onStage: (s: "closed" | "open") => 
     pos[i * 3] = origin.x; pos[i * 3 + 1] = origin.y; pos[i * 3 + 2] = origin.z;
     vel[i * 3] = tmp.x; vel[i * 3 + 1] = tmp.y; vel[i * 3 + 2] = tmp.z;
     maxLife[i] = life[i] = 0.7 + Math.random() * 0.7;
-    baseSize[i] = 0.6 + Math.random() * 0.8;
+    baseSize[i] = (0.6 + Math.random() * 0.8) * (Math.random() < 0.3 ? 1.7 : 1); // some bigger glitter flecks
+    const m = Math.random(); // 0 = violet, 1 = cyan
+    colorArr[i * 3] = 0.56 + (0.08 - 0.56) * m;
+    colorArr[i * 3 + 1] = 0.26 + (0.86 - 0.26) * m;
+    colorArr[i * 3 + 2] = 1;
+    twArr[i] = Math.random();
   };
 
   // ---------- Liquid physics ----------
@@ -509,7 +529,7 @@ async function createBottle(el: HTMLElement, onStage: (s: "closed" | "open") => 
     // Emit mist
     if (sprayLeft > 0) {
       sprayLeft -= dt;
-      acc += dt * 260;
+      acc += dt * 360;
       bottle.updateMatrixWorld(true);
       nozzleTip.getWorldPosition(origin);
       dir.set(1, 0, 0).transformDirection(bottle.matrixWorld);
@@ -525,9 +545,10 @@ async function createBottle(el: HTMLElement, onStage: (s: "closed" | "open") => 
       vel[i * 3]! *= drag; vel[i * 3 + 1] = vel[i * 3 + 1]! * drag + 0.12 * dt; vel[i * 3 + 2]! *= drag;
       pos[i * 3]! += vel[i * 3]! * dt; pos[i * 3 + 1]! += vel[i * 3 + 1]! * dt; pos[i * 3 + 2]! += vel[i * 3 + 2]! * dt;
       sizeArr[i] = baseSize[i]! * (0.12 + p * 0.55);
-      alphaArr[i] = (1 - p) * (1 - p) * Math.min(1, 0.3 + p * 8) * 0.6;
+      alphaArr[i] = (1 - p) * (1 - p) * Math.min(1, 0.3 + p * 8) * 0.95;
     }
-    posAttr.needsUpdate = sizeAttr.needsUpdate = alphaAttr.needsUpdate = true;
+    posAttr.needsUpdate = sizeAttr.needsUpdate = alphaAttr.needsUpdate = colorAttr.needsUpdate = twAttr.needsUpdate = true;
+    mistMat.uniforms["uTime"]!.value = time;
 
     renderer.render(scene, camera);
   };
@@ -660,9 +681,9 @@ function PerfumeBottle() {
               3D preview could not start: {error}
             </p>
           )}
-          <p role="status" className="pointer-events-none absolute inset-x-0 bottom-4 px-4 text-center text-xs uppercase tracking-[0.3em] text-muted-foreground">
-            {stage === "closed" ? "Move over the bottle to turn it · Click the cap to open it" : "Click the bottle to spray · Click the cap to close it"}
-          </p>
+          <span role="status" className="sr-only">
+            {stage === "closed" ? "Cap is on. Click the cap to open it." : "Cap is off. Click the bottle to spray, or click the cap to close it."}
+          </span>
         </div>
       </div>
     </section>
