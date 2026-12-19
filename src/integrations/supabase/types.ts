@@ -241,6 +241,42 @@ export type Database = {
           },
         ]
       }
+      site_visitors: {
+        Row: {
+          customer_account_id: string | null
+          device: string
+          first_seen: string
+          id: string
+          last_seen: string
+          visit_count: number
+        }
+        ComputedFields: never
+        Insert: {
+          customer_account_id?: string | null
+          device?: string
+          first_seen?: string
+          id: string
+          last_seen?: string
+          visit_count?: number
+        }
+        Update: {
+          customer_account_id?: string | null
+          device?: string
+          first_seen?: string
+          id?: string
+          last_seen?: string
+          visit_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "site_visitors_customer_account_id_fkey"
+            columns: ["customer_account_id"]
+            isOneToOne: false
+            referencedRelation: "customer_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       storefront_settings: {
         Row: {
           data: NonNullable<Json>
@@ -297,6 +333,10 @@ export type Database = {
         Returns: Json
       }
       read_customer_orders: { Args: Record<PropertyKey, never>; Returns: Json }
+      record_site_visit: {
+        Args: { device_info: string; new_visit: boolean; visitor_id: string }
+        Returns: undefined
+      }
       safe_customer_order: { Args: { value: Json }; Returns: Json }
       set_customer_username: { Args: { new_username: string }; Returns: string }
       submit_order_review: {

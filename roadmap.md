@@ -47,3 +47,4 @@
 # One page calendar 2027
 - [x] Floating box on the home page opening a calendar page with Download and Share; image uploaded in Admin → Site.
 - [x] Restore the home floating link and verify Share sends only the page URL, including the copy-link fallback (browser check with and without a test image, plus phone-size visibility).
+- [x] Admin → Visitors tab: browser ID, username once signed up/logged in, device, visit count, first/last visit

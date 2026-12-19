@@ -11,7 +11,7 @@ import type { Product, ConfirmedOrder } from "@/lib/types";
 import { mapSheetProducts, mergeSheetProducts, type EcoVariant } from "@/lib/sheet-mapping";
 import { productGroups } from "@/lib/product-groups";
 import { refreshAdminActivity } from "@/lib/customer-sync";
-import { updateCustomerOrder, adminAccounts, deleteCustomer } from "@/lib/browser-api";
+import { updateCustomerOrder, adminAccounts, deleteCustomer, adminVisitors, type SiteVisitor } from "@/lib/browser-api";
 import { adminSignIn, adminSignOut } from "@/lib/cloud-sync";
 import { PasswordInput } from "@/components/PasswordInput";
 import { createDispatchScanner } from "@/lib/dispatch-scanner";
@@ -90,6 +90,7 @@ function AdminPage() {
             <TabsTrigger value="products">Products</TabsTrigger>
             <TabsTrigger value="carousel">Carousel</TabsTrigger>
             <TabsTrigger value="customers">Customers</TabsTrigger>
+            <TabsTrigger value="visitors">Visitors</TabsTrigger>
             <TabsTrigger value="cart">Cart</TabsTrigger>
             <TabsTrigger value="coupons">Coupons</TabsTrigger>
             <TabsTrigger value="orders">Confirmed orders</TabsTrigger>
@@ -100,6 +101,7 @@ function AdminPage() {
           <TabsContent value="products"><ProductsTab /></TabsContent>
           <TabsContent value="carousel"><CarouselTab /></TabsContent>
           <TabsContent value="customers"><CustomersTab /></TabsContent>
+          <TabsContent value="visitors"><VisitorsTab /></TabsContent>
           <TabsContent value="cart"><CartTab /></TabsContent>
           <TabsContent value="coupons"><CouponsTab /></TabsContent>
           <TabsContent value="orders"><OrdersTab /></TabsContent>
@@ -434,6 +436,50 @@ function CarouselTab() {
   );
 }
 
+
+function VisitorsTab() {
+  const [rows, setRows] = useState<SiteVisitor[]>([]);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  function load(from: number) {
+    setLoading(true);
+    void adminVisitors(from).then((r) => { setRows((cur) => (from === 0 ? r.rows : [...cur, ...r.rows])); setTotal(r.total); })
+      .catch((e: Error) => toast.error(e.message || "Could not load visitors")).finally(() => setLoading(false));
+  }
+  useEffect(() => { load(0); }, []);
+  const when = (t: string) => new Date(t).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+  return (
+    <div className="mt-6">
+      <Card title={`Visitors (${total})`}>
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <p className="text-sm text-muted-foreground">One row per browser. A visit counts once per browser session.</p>
+          <Button size="sm" variant="outline" disabled={loading} onClick={() => load(0)}>Refresh</Button>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b text-muted-foreground">
+              <tr><th className="py-2 pr-3 font-medium">Device ID</th><th className="py-2 pr-3 font-medium">Username</th><th className="py-2 pr-3 font-medium">Device</th><th className="py-2 pr-3 font-medium">Visits</th><th className="py-2 pr-3 font-medium">First visit</th><th className="py-2 font-medium">Last visit</th></tr>
+            </thead>
+            <tbody>
+              {rows.map((v) => (
+                <tr key={v.id} className="border-b last:border-0">
+                  <td className="py-2 pr-3 font-mono text-xs" title={v.id}>{v.id.slice(0, 8)}</td>
+                  <td className="py-2 pr-3">{v.username ?? <span className="text-muted-foreground">No account</span>}</td>
+                  <td className="py-2 pr-3 whitespace-nowrap">{v.device || "Unknown"}</td>
+                  <td className="py-2 pr-3">{v.visitCount}</td>
+                  <td className="py-2 pr-3 whitespace-nowrap">{when(v.firstSeen)}</td>
+                  <td className="py-2 whitespace-nowrap">{when(v.lastSeen)}</td>
+                </tr>
+              ))}
+              {!loading && rows.length === 0 && <tr><td colSpan={6} className="py-4 text-muted-foreground">No visitors recorded yet.</td></tr>}
+            </tbody>
+          </table>
+        </div>
+        {rows.length < total && <Button className="mt-3" size="sm" variant="outline" disabled={loading} onClick={() => load(rows.length)}>{loading ? "Loading…" : "Load more"}</Button>}
+      </Card>
+    </div>
+  );
+}
 
 function CustomersTab() {
   const customers = useStore((s) => s.customers);
