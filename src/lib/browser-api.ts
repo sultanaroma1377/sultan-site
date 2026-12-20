@@ -101,12 +101,12 @@ export async function updateCustomerOrder({ data }: { data: { id: string; action
   if (result.error) fail('Order not updated', result.error);
   return order;
 }
-export type SiteVisitor = { id: string; device: string; visitCount: number; firstSeen: string; lastSeen: string; username: string | null };
+export type SiteVisitor = { id: string; device: string; visitCount: number; firstSeen: string; lastSeen: string; username: string | null; adminAttempts: number; lastAdminAttempt: string | null; lastAdminUsername: string | null; lastAdminResult: string | null };
 /** One page of visitors, most recent first; admins only (row access rule). */
 export async function adminVisitors(from: number, size = 100) {
-  const { data, error, count } = await adminDb().from('site_visitors').select('id,device,visit_count,first_seen,last_seen,customer_accounts(username)', { count: 'exact' }).order('last_seen', { ascending: false }).order('id').range(from, from + size - 1);
+  const { data, error, count } = await adminDb().from('site_visitors').select('id,device,visit_count,first_seen,last_seen,admin_attempt_count,last_admin_attempt,last_admin_username,last_admin_result,customer_accounts(username)', { count: 'exact' }).order('last_seen', { ascending: false }).order('id').range(from, from + size - 1);
   if (error) fail('Could not load visitors', error);
-  const rows: SiteVisitor[] = (data ?? []).map(r => ({ id: r.id, device: r.device, visitCount: r.visit_count, firstSeen: r.first_seen, lastSeen: r.last_seen, username: r.customer_accounts?.username ?? null }));
+  const rows: SiteVisitor[] = (data ?? []).map(r => ({ id: r.id, device: r.device, visitCount: r.visit_count, firstSeen: r.first_seen, lastSeen: r.last_seen, username: r.customer_accounts?.username ?? null, adminAttempts: r.admin_attempt_count, lastAdminAttempt: r.last_admin_attempt, lastAdminUsername: r.last_admin_username, lastAdminResult: r.last_admin_result }));
   return { rows, total: count ?? rows.length };
 }
 export async function getAdminProducts() {

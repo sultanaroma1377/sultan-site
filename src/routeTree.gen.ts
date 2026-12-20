@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AccountRouteImport } from './routes/account'
+import { Route as Ad12mi34nRouteImport } from './routes/ad12mi34n'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as CalendarRouteImport } from './routes/calendar'
 import { Route as CartRouteImport } from './routes/cart'
@@ -38,6 +39,11 @@ const AboutRoute = AboutRouteImport.update({
 const AccountRoute = AccountRouteImport.update({
   id: '/account',
   path: '/account',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const Ad12mi34nRoute = Ad12mi34nRouteImport.update({
+  id: '/ad12mi34n',
+  path: '/ad12mi34n',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminRoute = AdminRouteImport.update({
@@ -105,6 +111,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/account': typeof AccountRoute
+  '/ad12mi34n': typeof Ad12mi34nRoute
   '/admin': typeof AdminRoute
   '/calendar': typeof CalendarRoute
   '/cart': typeof CartRoute
@@ -122,6 +129,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/account': typeof AccountRoute
+  '/ad12mi34n': typeof Ad12mi34nRoute
   '/admin': typeof AdminRoute
   '/calendar': typeof CalendarRoute
   '/cart': typeof CartRoute
@@ -140,6 +148,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/account': typeof AccountRoute
+  '/ad12mi34n': typeof Ad12mi34nRoute
   '/admin': typeof AdminRoute
   '/calendar': typeof CalendarRoute
   '/cart': typeof CartRoute
@@ -159,6 +168,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/account'
+    | '/ad12mi34n'
     | '/admin'
     | '/calendar'
     | '/cart'
@@ -176,6 +186,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/account'
+    | '/ad12mi34n'
     | '/admin'
     | '/calendar'
     | '/cart'
@@ -193,6 +204,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/account'
+    | '/ad12mi34n'
     | '/admin'
     | '/calendar'
     | '/cart'
@@ -211,6 +223,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
   AccountRoute: typeof AccountRoute
+  Ad12mi34nRoute: typeof Ad12mi34nRoute
   AdminRoute: typeof AdminRoute
   CalendarRoute: typeof CalendarRoute
   CartRoute: typeof CartRoute
@@ -246,6 +259,13 @@ declare module '@tanstack/react-router' {
       path: '/account'
       fullPath: '/account'
       preLoaderRoute: typeof AccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ad12mi34n': {
+      id: '/ad12mi34n'
+      path: '/ad12mi34n'
+      fullPath: '/ad12mi34n'
+      preLoaderRoute: typeof Ad12mi34nRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin': {
@@ -339,6 +359,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
   AccountRoute: AccountRoute,
+  Ad12mi34nRoute: Ad12mi34nRoute,
   AdminRoute: AdminRoute,
   CalendarRoute: CalendarRoute,
   CartRoute: CartRoute,

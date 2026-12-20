@@ -40,7 +40,7 @@ export function syncCloudCustomer(): Promise<import('./types').Customer | undefi
 }
 export async function flushCustomerChanges() { await pending; }
 export async function refreshCustomer() {
-  if (location.pathname.startsWith('/admin')) return;
+  if (location.pathname === '/admin' || location.pathname.startsWith('/ad12mi34n')) return;
   const version = revision;
   const remote = await customerState();
   if (version === revision) apply(remote.customer, remote.orders);

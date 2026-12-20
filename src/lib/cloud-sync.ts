@@ -98,7 +98,8 @@ export async function startCloudSync() {
 }
 /** Username + password checked against the locked admin table by the Cloud endpoint, then the admin role check. */
 export async function adminSignIn(username: string, password: string) {
-  const res = await fetch(sessionEndpoint(window.location.origin).replace(OTP_SESSION_PATH, '/api/public/admin-login'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password }) });
+  const { adminAttemptVisitorId } = await import('./visitor-tracking');
+  const res = await fetch(sessionEndpoint(window.location.origin).replace(OTP_SESSION_PATH, '/api/public/admin-login'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password, visitorId: adminAttemptVisitorId() }) });
   if (res.status === 401) return false;
   const body = await res.json().catch(() => ({})) as { session?: { access_token: string; refresh_token: string } };
   if (!res.ok || !body.session) throw new Error('Sign-in unavailable');

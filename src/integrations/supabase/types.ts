@@ -243,27 +243,39 @@ export type Database = {
       }
       site_visitors: {
         Row: {
+          admin_attempt_count: number
           customer_account_id: string | null
           device: string
           first_seen: string
           id: string
+          last_admin_attempt: string | null
+          last_admin_result: string | null
+          last_admin_username: string | null
           last_seen: string
           visit_count: number
         }
         ComputedFields: never
         Insert: {
+          admin_attempt_count?: number
           customer_account_id?: string | null
           device?: string
           first_seen?: string
           id: string
+          last_admin_attempt?: string | null
+          last_admin_result?: string | null
+          last_admin_username?: string | null
           last_seen?: string
           visit_count?: number
         }
         Update: {
+          admin_attempt_count?: number
           customer_account_id?: string | null
           device?: string
           first_seen?: string
           id?: string
+          last_admin_attempt?: string | null
+          last_admin_result?: string | null
+          last_admin_username?: string | null
           last_seen?: string
           visit_count?: number
         }
@@ -333,6 +345,15 @@ export type Database = {
         Returns: Json
       }
       read_customer_orders: { Args: Record<PropertyKey, never>; Returns: Json }
+      record_admin_login_attempt: {
+        Args: {
+          attempt_result: string
+          attempted_username: string
+          device_info: string
+          visitor_id: string
+        }
+        Returns: undefined
+      }
       record_site_visit: {
         Args: { device_info: string; new_visit: boolean; visitor_id: string }
         Returns: undefined

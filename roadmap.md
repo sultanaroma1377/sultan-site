@@ -48,3 +48,9 @@
 - [x] Floating box on the home page opening a calendar page with Download and Share; image uploaded in Admin → Site.
 - [x] Restore the home floating link and verify Share sends only the page URL, including the copy-link fallback (browser check with and without a test image, plus phone-size visibility).
 - [x] Admin → Visitors tab: browser ID, username once signed up/logged in, device, visit count, first/last visit
+
+# Calendar and admin visitor update
+- [x] Restore always-visible floating calendar link.
+- [x] Move admin panel to /ad12mi34n and update path checks; old bookmarks redirect.
+- [x] Record admin sign-in attempts securely and show count, last time, username and outcome in Visitors.
+- [x] Verify calendar desktop/phone, new admin URL, real failed-login recording and role protections; Visitors display checked with isolated responses.
