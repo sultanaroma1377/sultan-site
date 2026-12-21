@@ -51,6 +51,6 @@
 
 # Calendar and admin visitor update
 - [x] Restore always-visible floating calendar link.
-- [x] Move admin panel to /ad12mi34n and update path checks; old bookmarks redirect.
+- [x] Move admin panel to /ad12mi34n and update path checks; /admin shows Page not found without redirecting.
 - [x] Record admin sign-in attempts securely and show count, last time, username and outcome in Visitors.
 - [x] Verify calendar desktop/phone, new admin URL, real failed-login recording and role protections; Visitors display checked with isolated responses.

@@ -1,6 +1,6 @@
-import { createFileRoute, redirect } from '@tanstack/react-router';
+import { createFileRoute, notFound } from '@tanstack/react-router';
 
-// Keep existing bookmarks working; all admin content lives at the new address.
+// The old address must not reveal or redirect to the admin login page.
 export const Route = createFileRoute('/admin')({
-  beforeLoad: () => { throw redirect({ to: '/ad12mi34n', statusCode: 301 }); },
+  beforeLoad: () => { throw notFound({ global: true }); },
 });
