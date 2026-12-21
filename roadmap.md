@@ -54,3 +54,8 @@
 - [x] Move admin panel to /ad12mi34n and update path checks; /admin shows Page not found without redirecting.
 - [x] Record admin sign-in attempts securely and show count, last time, username and outcome in Visitors.
 - [x] Verify calendar desktop/phone, new admin URL, real failed-login recording and role protections; Visitors display checked with isolated responses.
+
+# Republic Day bottle sharing
+- [x] Add Admin Site choice without changing the existing bottle.
+- [x] Integrate the uploaded Republic Day animation and personalized Share links.
+- [x] Verify Admin selection/save with isolated responses, personalized greeting/link sharing, and calendar visibility at desktop/phone sizes. Real device share menu and graphics smoothness are not tested.

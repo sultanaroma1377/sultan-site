@@ -6,10 +6,16 @@ import { BrandName } from "@/components/BrandName";
 import { HeroCarousel } from "@/components/HeroCarousel";
 import { Button } from "@/components/ui/button";
 import { useStore } from "@/lib/store";
+import { RepublicBottle } from '@/components/RepublicBottle';
+import { selectedBottle, senderName } from '@/lib/bottle-sharing';
 // Bundled file, not a Lovable CDN pointer: the Netlify copy of the site cannot serve CDN pointer URLs.
 import homeBackground from "@/assets/home-background.jpg";
 
 export const Route = createFileRoute("/")({
+  validateSearch: (search: Record<string, unknown>): { bottle?: string; sender?: string } => ({
+    ...(search['bottle'] === 'republic' ? { bottle: 'republic' } : {}),
+    ...(senderName(search['sender']) ? { sender: senderName(search['sender']) } : {}),
+  }),
   component: Storefront,
   head: () => ({
     meta: [
@@ -692,6 +698,8 @@ function PerfumeBottle() {
 
 function Storefront() {
   const tagline = useStore((s) => s.site.tagline);
+  const bottleDesign = useStore((s) => s.site.bottleDesign);
+  const search = Route.useSearch();
   const navigate = useNavigate();
 
   return (
@@ -711,7 +719,9 @@ function Storefront() {
           </div>
         </section>
 
-        <PerfumeBottle />
+        {selectedBottle(bottleDesign, search.bottle) === 'republic'
+          ? <RepublicBottle key={search.sender ?? ''} initialName={search.sender ?? ''} />
+          : <PerfumeBottle />}
 
         <div className="pt-8">
           <HeroCarousel />

@@ -159,6 +159,16 @@ function SiteTab() {
               ))}
             </div>
           </fieldset>
+          <fieldset className="text-sm md:col-span-2">
+            <legend>Home page 3D bottle</legend>
+            <div className="mt-2 flex flex-wrap gap-x-6 gap-y-2">
+              {([['existing', 'Existing 3D bottle'], ['republic', 'Republic Day 3D bottle']] as const).map(([value, label]) => (
+                <label key={value} className="flex cursor-pointer items-center gap-2">
+                  <input type="radio" name="bottle-design" value={value} checked={(draft.bottleDesign ?? 'existing') === value} onChange={() => setDraft({ ...draft, bottleDesign: value })} className="h-4 w-4" />{label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <label className="text-sm md:col-span-2">Logo (upload from device)
             <input type="file" accept="image/*" className="mt-1 block w-full text-sm" onChange={(e) => e.target.files?.[0] && handleLogo(e.target.files[0])} />
             {draft.logo && <img src={draft.logo} alt="logo" className="mt-2 h-16 w-auto max-w-[220px] object-contain" />}

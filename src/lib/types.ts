@@ -88,4 +88,5 @@ export type SiteSettings = {
   phone?: string;
   calendarImage?: string; // picture displayed on the calendar page linked from the home floating box
   theme?: 'new' | 'old'; // whole-site design chosen in Admin; missing means new
+  bottleDesign?: 'existing' | 'republic'; // home 3D design chosen in Admin
 };
