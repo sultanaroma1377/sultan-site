@@ -12,7 +12,7 @@ import { mapSheetProducts, mergeSheetProducts, type EcoVariant } from "@/lib/she
 import { productGroups } from "@/lib/product-groups";
 import { refreshAdminActivity } from "@/lib/customer-sync";
 import { updateCustomerOrder, adminAccounts, deleteCustomer, adminVisitors, type SiteVisitor } from "@/lib/browser-api";
-import { adminSignIn, adminSignOut } from "@/lib/cloud-sync";
+import { adminSignIn, adminSignOut, saveSiteSettings } from "@/lib/cloud-sync";
 import { PasswordInput } from "@/components/PasswordInput";
 import { createDispatchScanner } from "@/lib/dispatch-scanner";
 import { ProfitDashboard } from "@/components/ProfitDashboard";
@@ -133,6 +133,7 @@ function AboutTab() {
 
 function SiteTab() {
   const site = useStore((s) => s.site);
+  const [savingSite, setSavingSite] = useState(false);
   const draft = site;
   const setDraft = (next: typeof site) => store.set(s => ({ ...s, site: next }));
 
@@ -188,7 +189,11 @@ function SiteTab() {
           <label className="text-sm md:col-span-2">Address<textarea className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm" value={draft.address} onChange={(e) => setDraft({ ...draft, address: e.target.value })} /></label>
           <label className="text-sm">Phone<input className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm" value={draft.phone ?? ""} onChange={(e) => setDraft({ ...draft, phone: e.target.value })} /></label>
         </div>
-        <Button className="mt-4" onClick={() => { store.set((s) => ({ ...s, site: draft })); toast.success("Site updated"); }}>Save site settings</Button>
+        <Button className="mt-4" disabled={savingSite} onClick={async () => {
+          setSavingSite(true);
+          try { if (await saveSiteSettings()) toast.success("Site settings saved online"); }
+          finally { setSavingSite(false); }
+        }}>{savingSite ? "Saving site settings…" : "Save site settings"}</Button>
       </Card>
 
       <AdminAccounts />

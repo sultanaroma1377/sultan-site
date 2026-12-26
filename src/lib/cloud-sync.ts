@@ -12,6 +12,7 @@ let applyingRemote = false;
 let started = false;
 let loaded = false;
 let saving = false;
+let pendingSave: Promise<boolean> | undefined;
 let dirty = false;
 let baseline: ProductWrite[] = [];
 let initialLoad: Promise<void> | undefined;
@@ -25,22 +26,37 @@ function snapshot() {
     sheetSync: { ...s.sheetSync, apiKey: '', sheetId: '' },
     rows: s.products.map((p, i) => productToRow(p, s.sheetSync.variants ?? [], i)) };
 }
-async function pushNow() {
-  if (!creds() || !loaded || saving) return;
+function pushNow(): Promise<boolean> {
+  if (pendingSave) return pendingSave;
+  if (!creds() || !loaded) return Promise.resolve(false);
   saving = true;
   dirty = false;
   const next = snapshot();
+  pendingSave = (async () => {
   try {
     await saveShop({ catalog: next.catalog, sheetSync: next.sheetSync, productChanges: productChanges(baseline, next.rows) });
     baseline = next.rows;
+    return true;
   } catch {
     toast.error('Changes not saved online', { description: 'Check your connection and try again.' });
+    return false;
   } finally {
     saving = false;
+    pendingSave = undefined;
     if (dirty) schedulePush();
   }
+  })();
+  return pendingSave;
 }
 function schedulePush() { dirty = true; clearTimeout(timer); timer = setTimeout(() => void pushNow(), 700); }
+
+/** Confirm the latest settings online, including edits made during an earlier save. */
+export async function saveSiteSettings() {
+  clearTimeout(timer);
+  if (saving) await pendingSave;
+  clearTimeout(timer);
+  return pushNow();
+}
 
 /** Public reads never depend on customer sessions, admin credentials or Sheets. */
 export async function loadPublicProducts(onPage?: (soFar: Product[]) => void) {
@@ -119,13 +135,13 @@ export async function openAdminSession() {
       ...(sheet ? { sheetSync: { ...(sheet as unknown as typeof s.sheetSync), apiKey: s.sheetSync.apiKey, sheetId: s.sheetSync.sheetId } } : {}),
     }));
   } finally { applyingRemote = false; }
-  void (async () => {
-    await initialLoad;
-    const products = await getAdminProducts();
-    applyingRemote = true;
-    try { store.set(s => ({ ...s, products, catalogStatus: 'ready' })); baseline = snapshot().rows; loaded = true; adminActive = true; }
-    finally { applyingRemote = false; }
-  })().catch(() => toast.error('Could not load admin products'));
+  // Do not expose editable settings until hydration finishes and writes are enabled.
+  // Otherwise early edits are overwritten by the public load or silently skipped.
+  await initialLoad;
+  const products = await getAdminProducts();
+  applyingRemote = true;
+  try { store.set(s => ({ ...s, products, catalogStatus: 'ready' })); baseline = snapshot().rows; loaded = true; adminActive = true; }
+  finally { applyingRemote = false; }
   return true;
 }
 export async function adminSignOut() { adminActive = false; clearTimeout(timer); await adminDb().auth.signOut(); }

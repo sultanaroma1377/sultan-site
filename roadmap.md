@@ -59,3 +59,7 @@
 - [x] Add Admin Site choice without changing the existing bottle.
 - [x] Integrate the uploaded Republic Day animation and personalized Share links.
 - [x] Verify Admin selection/save with isolated responses, personalized greeting/link sharing, and calendar visibility at desktop/phone sizes. Real device share menu and graphics smoothness are not tested.
+
+# Bottle selection saving
+- [x] Wait for Admin hydration before allowing settings edits; confirm online saves instead of showing premature success.
+- [x] Check bottle selection survives reload and failed saves show an error, with isolated browser requests and synchronization regression tests.
