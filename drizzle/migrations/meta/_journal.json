@@ -120,6 +120,13 @@
       "when": 1798874097972,
       "tag": "0016_razorpay_gateway_fee",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798875975892,
+      "tag": "0017_razorpay_popup_payment",
+      "breakpoints": true
     }
   ]
 }

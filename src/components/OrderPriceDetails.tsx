@@ -14,6 +14,7 @@ export function OrderPriceDetails({ order }: { order: ConfirmedOrder }) {
       <div className="flex justify-between gap-3"><dt>Discount amount</dt><dd className={`shrink-0 ${discount > 0 ? 'font-medium text-primary' : ''}`}>{discount > 0 ? '−' : ''}{money(discount)}</dd></div>
       <div className="flex justify-between gap-3"><dt>Shipping</dt><dd className="shrink-0">{money(shipping)}</dd></div>
       {gatewayFee !== undefined && <div className="flex justify-between gap-3"><dt>{GATEWAY_FEE_LABEL}</dt><dd className="shrink-0">{money(gatewayFee)}</dd></div>}
+      {order.paymentStatus === 'paid' && <div className="flex justify-between gap-3"><dt>Payment (Razorpay)</dt><dd className="min-w-0 break-all text-right font-medium">Paid{order.paymentId ? ` · ${order.paymentId}` : ''}</dd></div>}
       {order.paymentStatus === 'pending_verification' && <div className="flex justify-between gap-3"><dt>Payment (Razorpay)</dt><dd className="shrink-0 font-medium">Pending verification</dd></div>}
       <div className="flex justify-between gap-3 border-t pt-3 text-base font-semibold"><dt>Total</dt><dd className="shrink-0">{money(order.total)}</dd></div>
     </dl>

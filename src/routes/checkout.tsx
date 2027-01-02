@@ -8,8 +8,10 @@ import { optionalWhatsapp, previousReceivers } from "@/lib/customer-rules";
 import { checkoutCustomer, latestCoupons } from "@/lib/browser-api";
 import { flushCustomerChanges, refreshCustomer } from "@/lib/customer-sync";
 import { toast } from "sonner";
+import { payWithRazorpay, razorpayKeyId } from "@/lib/razorpay-checkout";
+import { supabase } from "@/integrations/supabase/client";
 import type { Address, ConfirmedOrder, Coupon } from "@/lib/types";
-import { couponDiscount, findCoupon, gatewayFee, payableTotal, razorpayLink, DELIVERY_COUNTRY, GATEWAY_FEE_LABEL, normalizeIndiaAddress, SHIPPING_CHARGE } from "@/lib/checkout-rules";
+import { couponDiscount, findCoupon, gatewayFee, payableTotal, razorpayOn, toPaise, DELIVERY_COUNTRY, GATEWAY_FEE_LABEL, normalizeIndiaAddress, SHIPPING_CHARGE } from "@/lib/checkout-rules";
 
 const rupees = (value: number) => `₹${value.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 
@@ -43,7 +45,8 @@ function CheckoutPage() {
   const [liveCoupons, setLiveCoupons] = useState<Coupon[] | null>(null);
   const [couponMsg, setCouponMsg] = useState("");
   const [checkingCoupon, setCheckingCoupon] = useState(false);
-  const payLink = useStore((s) => razorpayLink(s.site));
+  const payLink = useStore((s) => razorpayOn(s.site));
+  const [unsaved, setUnsaved] = useState<{ paymentId: string; request: Parameters<typeof checkoutCustomer>[0]["data"] } | null>(null);
   const [placed, setPlaced] = useState<ConfirmedOrder | null>(null);
 
   const items = useMemo(
@@ -61,7 +64,7 @@ function CheckoutPage() {
   const appliedCoupon = findCoupon(liveCoupons ?? coupons, appliedCode, subtotal);
   const discount = Math.min(subtotal, couponDiscount(appliedCoupon, subtotal));
   const fee = gatewayFee(subtotal);
-  const total = payableTotal(subtotal, discount, Boolean(payLink));
+  const total = payableTotal(subtotal, discount, payLink);
 
   const applyCoupon = async () => {
     const code = couponCode.trim();
@@ -94,6 +97,21 @@ function CheckoutPage() {
     }
   }
 
+  const finish = async (request: Parameters<typeof checkoutCustomer>[0]["data"]) => {
+    const order = await checkoutCustomer({ data: request });
+    setUnsaved(null);
+    setPlaced(order);
+    await refreshCustomer().catch(() => {});
+    setStep("done");
+  };
+  const retrySave = async () => {
+    if (!unsaved || busy) return;
+    setBusy(true);
+    try { await finish(unsaved.request); }
+    catch (error) { toast.error(error instanceof Error ? error.message : "Order could not be saved"); }
+    finally { setBusy(false); }
+  };
+
   const confirm = async () => {
     const selectedAddress = showNewAddr ? { id: crypto.randomUUID(), ...newAddr } : current.addresses.find(a => a.id === selectedAddrId);
     if (!selectedAddress || busy) return;
@@ -101,10 +119,15 @@ function CheckoutPage() {
     setBusy(true);
     try {
       await flushCustomerChanges();
-      const order = await checkoutCustomer({ data: { address, receiverName: receiver.name, receiverPhone: receiver.phone, receiverWhatsapp: receiver.whatsapp, couponCode: appliedCoupon ? appliedCode : "" } });
-      setPlaced(order);
-      await refreshCustomer().catch(() => {});
-      setStep("done");
+      const request = { address, receiverName: receiver.name, receiverPhone: receiver.phone, receiverWhatsapp: receiver.whatsapp, couponCode: appliedCoupon ? appliedCode : "" };
+      if (!payLink) { await finish(request); return; }
+      const email = (await supabase.auth.getSession()).data.session?.user.email;
+      const paid = await payWithRazorpay({ amountPaise: toPaise(total), name: receiver.name, email, contact: receiver.phone });
+      if ("cancelled" in paid) { toast.error("Payment was not completed. Your order has not been placed."); return; }
+      const paidRequest = { ...request, razorpayPaymentId: paid.paymentId };
+      // The money has been taken: keep the payment so saving the order can be retried without paying twice.
+      try { await finish(paidRequest); }
+      catch (error) { setUnsaved({ paymentId: paid.paymentId, request: paidRequest }); throw error; }
     } catch (error) { toast.error(error instanceof Error ? error.message : "Order could not be placed"); }
     finally { setBusy(false); }
   };
@@ -175,37 +198,35 @@ function CheckoutPage() {
               <div className="mt-2 flex justify-between font-medium"><span>{payLink ? "Total payable" : "Total"}</span><span>{rupees(total)}</span></div>
             </div>
 
+            {payLink && !razorpayKeyId() && <p role="alert" className="text-sm text-destructive">Online payment is not set up yet. Please contact us to place your order.</p>}
+            {unsaved && (
+              <div role="alert" className="rounded-md border border-destructive p-3 text-sm">
+                <p>Your payment was received (Payment ID <strong className="break-all">{unsaved.paymentId}</strong>) but the order could not be saved. Do not pay again — try saving it, or contact us with this Payment ID.</p>
+                <Button type="button" className="mt-2" onClick={() => void retrySave()} disabled={busy}>{busy ? "Saving order…" : "Save my order"}</Button>
+              </div>
+            )}
             <div className="flex gap-2">
-              <Button variant="outline" onClick={() => setStep("address")}>Back</Button>
-              <Button onClick={confirm} disabled={busy || !receiver.name || !receiver.phone || !optionalWhatsapp.safeParse(receiver.whatsapp).success}>{busy ? "Placing order…" : payLink ? "Place Order & Pay" : "Confirm order"}</Button>
+              <Button variant="outline" onClick={() => setStep("address")} disabled={Boolean(unsaved)}>Back</Button>
+              <Button onClick={confirm} disabled={busy || Boolean(unsaved) || (payLink && !razorpayKeyId()) || !receiver.name || !receiver.phone || !optionalWhatsapp.safeParse(receiver.whatsapp).success}>{busy ? "Placing order…" : payLink ? "Place Order & Pay" : "Confirm order"}</Button>
             </div>
           </div>
         )}
 
-        {step === "done" && placed?.paymentStatus === "pending_verification" && (
+        {step === "done" && placed?.paymentStatus === "paid" && (
           <div className="mt-12 rounded-lg border bg-card p-8 text-center">
-            <h2 className="font-serif text-3xl">Order placed</h2>
+            <h2 className="font-serif text-3xl">Order Confirmed</h2>
+            <p className="mt-3 text-muted-foreground">Thank you! Your payment was received.</p>
             <dl className="mx-auto mt-6 max-w-sm space-y-2 text-left text-sm">
               <div className="flex justify-between gap-3"><dt>Order ID</dt><dd className="font-medium">{placed.orderNo ?? placed.id}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="shrink-0">Payment ID</dt><dd className="min-w-0 break-all text-right font-medium">{placed.paymentId}</dd></div>
               {placed.gatewayFee !== undefined && <div className="flex justify-between gap-3"><dt>{GATEWAY_FEE_LABEL}</dt><dd>{rupees(placed.gatewayFee)}</dd></div>}
-              <div className="flex justify-between gap-3 border-t pt-2 text-base font-semibold"><dt>Total payable</dt><dd>{rupees(placed.total)}</dd></div>
+              <div className="flex justify-between gap-3 border-t pt-2 text-base font-semibold"><dt>Total paid</dt><dd>{rupees(placed.total)}</dd></div>
             </dl>
-            <div className="mx-auto mt-6 max-w-sm rounded-md border bg-secondary/40 p-3 text-left text-sm">
-              <p>Pay exactly <strong>{rupees(placed.total)}</strong> and write this Order ID in the payment note so we can match your payment:</p>
-              <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
-                <code className="min-w-0 break-all rounded bg-background px-2 py-1">{placed.orderNo ?? placed.id}</code>
-                <Button type="button" variant="outline" size="sm" className="shrink-0" onClick={() => { void navigator.clipboard.writeText(placed.orderNo ?? placed.id).then(() => toast.success("Order ID copied"), () => toast.error("Could not copy. Please copy it by hand.")); }}>Copy Order ID</Button>
-              </div>
-            </div>
-            {payLink
-              ? <Button asChild className="mt-6"><a href={payLink} target="_blank" rel="noopener noreferrer">Pay Now via Razorpay</a></Button>
-              : <p className="mt-6 text-sm text-muted-foreground">The payment link is not available right now. We will contact you to collect the payment.</p>}
-            <p className="mt-4 text-xs text-muted-foreground">Your order is confirmed after we verify the payment.</p>
-            <div><Link to="/" className="mt-4 inline-block text-sm text-primary hover:underline">Continue shopping</Link></div>
+            <Link to="/" className="mt-6 inline-block"><Button>Continue shopping</Button></Link>
           </div>
         )}
 
-        {step === "done" && placed?.paymentStatus !== "pending_verification" && (
+        {step === "done" && placed?.paymentStatus !== "paid" && (
           <div className="mt-12 rounded-lg border bg-card p-8 text-center">
             <h2 className="font-serif text-3xl">Thank you!</h2>
             <p className="mt-3 text-muted-foreground">

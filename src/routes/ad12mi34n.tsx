@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { store, useStore } from "@/lib/store";
+import { razorpayKeyId } from "@/lib/razorpay-checkout";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
@@ -137,19 +138,15 @@ function PaymentTab() {
   const site = useStore((s) => s.site);
   const [saving, setSaving] = useState(false);
   const setSite = (next: typeof site) => store.set(s => ({ ...s, site: next }));
-  const link = site.razorpayLink ?? "";
-  const linkOk = /^https:\/\/\S+$/i.test(link.trim());
+  const keyReady = Boolean(razorpayKeyId());
   return (
     <div className="mt-6 space-y-6">
       <Card title="Payment">
         <label className="flex cursor-pointer items-start gap-3 text-sm">
           <input type="checkbox" className="mt-0.5 h-4 w-4" checked={site.razorpayEnabled === true} onChange={(e) => setSite({ ...site, razorpayEnabled: e.target.checked })} />
-          <span>Razorpay<span className="block text-xs text-muted-foreground">Ticked: checkout adds the 2.36% payment gateway fee and sends the customer to your Razorpay link to pay. Not ticked: checkout stays as it is now.</span></span>
+          <span>Razorpay<span className="block text-xs text-muted-foreground">Ticked: checkout adds the 2.36% payment gateway fee and opens the Razorpay payment window; the order is saved after the payment succeeds. Not ticked: checkout stays as it was, without online payment.</span></span>
         </label>
-        <label className="mt-4 block text-sm">Razorpay Payment Link URL
-          <input type="url" inputMode="url" placeholder="https://rzp.io/..." className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm" value={link} onChange={(e) => setSite({ ...site, razorpayLink: e.target.value })} />
-        </label>
-        {site.razorpayEnabled === true && !linkOk && <p role="alert" className="mt-2 text-sm text-destructive">Paste a link that starts with https:// — until then checkout stays as it is now.</p>}
+        {site.razorpayEnabled === true && !keyReady && <p role="alert" className="mt-2 text-sm text-destructive">This copy of the site has no Razorpay key (VITE_RAZORPAY_KEY_ID), so customers cannot pay here until it is added.</p>}
         <Button className="mt-4" disabled={saving} onClick={async () => {
           setSaving(true);
           try { if (await saveSiteSettings()) toast.success("Payment settings saved online"); }

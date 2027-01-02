@@ -32,7 +32,7 @@ test('a coupon applies only when the code matches and the minimum purchase is re
   expect(findCoupon(coupons, '', 500)).toBeUndefined();
 });
 
-import { gatewayFee, payableTotal, razorpayLink } from './checkout-rules';
+import { gatewayFee, payableTotal, razorpayOn, toPaise } from './checkout-rules';
 
 test('the gateway fee is 2.36% of the subtotal rounded to 2 decimal places', () => {
   expect(gatewayFee(1000)).toBe(23.6);
@@ -45,9 +45,15 @@ test('the fee is added to the payable total only when Razorpay is on', () => {
   expect(payableTotal(1000, 100, false)).toBe(980);
 });
 
-test('Razorpay counts as on only when ticked with an https link', () => {
-  expect(razorpayLink({ razorpayEnabled: true, razorpayLink: ' https://rzp.io/l/abc ' })).toBe('https://rzp.io/l/abc');
-  expect(razorpayLink({ razorpayEnabled: false, razorpayLink: 'https://rzp.io/l/abc' })).toBe('');
-  expect(razorpayLink({ razorpayEnabled: true, razorpayLink: 'javascript:alert(1)' })).toBe('');
-  expect(razorpayLink({ razorpayEnabled: true })).toBe('');
+test('Razorpay counts as on only when the checkbox is ticked', () => {
+  expect(razorpayOn({ razorpayEnabled: true })).toBe(true);
+  expect(razorpayOn({ razorpayEnabled: false })).toBe(false);
+  expect(razorpayOn({})).toBe(false);
+  expect(razorpayOn(null)).toBe(false);
+});
+
+test('the popup amount is the final payable total in paise', () => {
+  expect(toPaise(1102.58)).toBe(110258);
+  expect(toPaise(payableTotal(499, 0, true))).toBe(59078);
+  expect(toPaise(0.1 + 0.2)).toBe(30);
 });

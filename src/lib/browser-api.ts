@@ -57,7 +57,7 @@ export async function latestCoupons() {
   const coupons = (data?.data as { coupons?: Coupon[] } | null)?.coupons;
   return Array.isArray(coupons) ? coupons : [];
 }
-export async function checkoutCustomer({ data }: { data: { address: unknown; receiverName: string; receiverPhone: string; receiverWhatsapp?: string; couponCode: string } }) {
+export async function checkoutCustomer({ data }: { data: { address: unknown; receiverName: string; receiverPhone: string; receiverWhatsapp?: string; couponCode: string; razorpayPaymentId?: string } }) {
   const { data: order, error } = await supabase.rpc('checkout_order', { request: data as never });
   if (error) fail('Order not placed', error);
   return order as unknown as ConfirmedOrder;

@@ -36,10 +36,14 @@ export function gatewayFee(subtotal: number): number {
   return Math.round(Math.max(0, subtotal) * 236 / 100) / 100;
 }
 
-/** The saved Razorpay Payment Link when the shop has switched Razorpay on and the link is a usable https address; otherwise ''. */
-export function razorpayLink(site: { razorpayEnabled?: boolean; razorpayLink?: string } | null | undefined): string {
-  const link = site?.razorpayLink?.trim() ?? '';
-  return site?.razorpayEnabled === true && /^https:\/\/\S+$/i.test(link) ? link : '';
+/** Razorpay popup payment is on when the shop has ticked the Razorpay checkbox in Admin → Payment. */
+export function razorpayOn(site: { razorpayEnabled?: boolean } | null | undefined): boolean {
+  return site?.razorpayEnabled === true;
+}
+
+/** Rupees to the paise amount the Razorpay popup locks. */
+export function toPaise(total: number): number {
+  return Math.round(total * 100);
 }
 
 /** What the customer pays: the usual total, plus the gateway fee only when Razorpay is on. */
