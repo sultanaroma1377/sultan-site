@@ -63,3 +63,8 @@
 # Bottle selection saving
 - [x] Wait for Admin hydration before allowing settings edits; confirm online saves instead of showing premature success.
 - [x] Check bottle selection survives reload and failed saves show an error, with isolated browser requests and synchronization regression tests.
+
+# Razorpay payment link
+- [x] Admin Payment tab: Razorpay checkbox and payment link.
+- [x] Checkout fee line, order saved with fee and pending payment status, pay screen.
+- [x] Fee/total tests pass; checkout checked on and off at desktop and phone with test data. Admin Payment tab and a real order were not exercised.

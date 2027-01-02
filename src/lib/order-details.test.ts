@@ -36,3 +36,7 @@ test('older orders without shipping do not gain the current shipping fee', () =>
   const { shippingCharge: _shipping, ...older } = order;
   expect(orderPriceDetails({ ...older, total: 500 })).toEqual({ subtotal: 500, shipping: 0, discount: 0, coupon: undefined, couponRecorded: false });
 });
+test('an order paid by Razorpay link keeps its gateway fee separate from the discount', () => {
+  const paid = { ...order, ...orderPricingSnapshot(500), gatewayFee: 11.8, total: 591.8 };
+  expect(orderPriceDetails(paid)).toEqual({ subtotal: 500, shipping: 80, discount: 0, coupon: undefined, couponRecorded: true, gatewayFee: 11.8 });
+});

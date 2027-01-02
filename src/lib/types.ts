@@ -46,6 +46,8 @@ export type ConfirmedOrder = {
   items: { productId: string; name: string; price: number; qty: number; buyingPrice?: number }[];
   total: number;
   shippingCharge?: number;
+  gatewayFee?: number; // 2.36% payment gateway fee, only on orders placed while Razorpay was on
+  paymentStatus?: 'pending_verification'; // set when the customer was sent to pay by Razorpay link
   subtotal?: number;
   discountAmount?: number;
   coupon?: { code: string; kind: 'amount' | 'percent'; value: number };
@@ -88,5 +90,7 @@ export type SiteSettings = {
   phone?: string;
   calendarImage?: string; // picture displayed on the calendar page linked from the home floating box
   theme?: 'new' | 'old'; // whole-site design chosen in Admin; missing means new
+  razorpayEnabled?: boolean; // Admin Payment tab: send customers to the Razorpay link and add the gateway fee
+  razorpayLink?: string; // pasted Razorpay Payment Link (https://rzp.io/...)
   bottleDesign?: 'existing' | 'republic'; // home 3D design chosen in Admin
 };

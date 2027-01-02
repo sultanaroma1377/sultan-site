@@ -26,3 +26,23 @@ export function findCoupon<T extends CouponRule>(coupons: T[], code: string, sub
   if (!wanted) return undefined;
   return coupons.find(c => c.code.trim().toLowerCase() === wanted && subtotal >= Number(c.minAmount));
 }
+
+
+export const GATEWAY_FEE_LABEL = 'Payment Gateway Fee (2.36%)';
+const paise = (value: number) => Math.round(value * 100) / 100;
+
+/** 2.36% of the items subtotal, rounded to 2 decimal places. */
+export function gatewayFee(subtotal: number): number {
+  return Math.round(Math.max(0, subtotal) * 236 / 100) / 100;
+}
+
+/** The saved Razorpay Payment Link when the shop has switched Razorpay on and the link is a usable https address; otherwise ''. */
+export function razorpayLink(site: { razorpayEnabled?: boolean; razorpayLink?: string } | null | undefined): string {
+  const link = site?.razorpayLink?.trim() ?? '';
+  return site?.razorpayEnabled === true && /^https:\/\/\S+$/i.test(link) ? link : '';
+}
+
+/** What the customer pays: the usual total, plus the gateway fee only when Razorpay is on. */
+export function payableTotal(subtotal: number, discount: number, withGatewayFee: boolean): number {
+  return paise(checkoutTotal(subtotal, discount) + (withGatewayFee ? gatewayFee(subtotal) : 0));
+}

@@ -14,6 +14,7 @@ export function orderPricingSnapshot(subtotal: number, coupon?: CouponRule) {
 export function orderPriceDetails(order: ConfirmedOrder) {
   const subtotal = order.items.reduce((sum, item) => sum + item.price * item.qty, 0);
   const shipping = order.shippingCharge ?? 0;
-  const discount = Math.max(0, subtotal + shipping - order.total);
-  return { subtotal, shipping, discount, coupon: order.coupon, couponRecorded: order.discountAmount !== undefined };
+  const fee = order.gatewayFee ?? 0;
+  const discount = Math.max(0, Math.round((subtotal + shipping + fee - order.total) * 100) / 100);
+  return { subtotal, shipping, discount, coupon: order.coupon, couponRecorded: order.discountAmount !== undefined, ...(order.gatewayFee !== undefined ? { gatewayFee: fee } : {}) };
 }

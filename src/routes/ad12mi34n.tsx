@@ -93,6 +93,7 @@ function AdminPage() {
             <TabsTrigger value="visitors">Visitors</TabsTrigger>
             <TabsTrigger value="cart">Cart</TabsTrigger>
             <TabsTrigger value="coupons">Coupons</TabsTrigger>
+            <TabsTrigger value="payment">Payment</TabsTrigger>
             <TabsTrigger value="orders">Confirmed orders</TabsTrigger>
             <TabsTrigger value="profit">Profit analysis</TabsTrigger>
           </TabsList>
@@ -104,6 +105,7 @@ function AdminPage() {
           <TabsContent value="visitors"><VisitorsTab /></TabsContent>
           <TabsContent value="cart"><CartTab /></TabsContent>
           <TabsContent value="coupons"><CouponsTab /></TabsContent>
+          <TabsContent value="payment"><PaymentTab /></TabsContent>
           <TabsContent value="orders"><OrdersTab /></TabsContent>
           <TabsContent value="profit"><ProfitDashboard /></TabsContent>
         </Tabs>
@@ -126,6 +128,33 @@ function AboutTab() {
     <div className="mt-6">
       <Card title="About us">
         <AboutEditor />
+      </Card>
+    </div>
+  );
+}
+
+function PaymentTab() {
+  const site = useStore((s) => s.site);
+  const [saving, setSaving] = useState(false);
+  const setSite = (next: typeof site) => store.set(s => ({ ...s, site: next }));
+  const link = site.razorpayLink ?? "";
+  const linkOk = /^https:\/\/\S+$/i.test(link.trim());
+  return (
+    <div className="mt-6 space-y-6">
+      <Card title="Payment">
+        <label className="flex cursor-pointer items-start gap-3 text-sm">
+          <input type="checkbox" className="mt-0.5 h-4 w-4" checked={site.razorpayEnabled === true} onChange={(e) => setSite({ ...site, razorpayEnabled: e.target.checked })} />
+          <span>Razorpay<span className="block text-xs text-muted-foreground">Ticked: checkout adds the 2.36% payment gateway fee and sends the customer to your Razorpay link to pay. Not ticked: checkout stays as it is now.</span></span>
+        </label>
+        <label className="mt-4 block text-sm">Razorpay Payment Link URL
+          <input type="url" inputMode="url" placeholder="https://rzp.io/..." className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm" value={link} onChange={(e) => setSite({ ...site, razorpayLink: e.target.value })} />
+        </label>
+        {site.razorpayEnabled === true && !linkOk && <p role="alert" className="mt-2 text-sm text-destructive">Paste a link that starts with https:// — until then checkout stays as it is now.</p>}
+        <Button className="mt-4" disabled={saving} onClick={async () => {
+          setSaving(true);
+          try { if (await saveSiteSettings()) toast.success("Payment settings saved online"); }
+          finally { setSaving(false); }
+        }}>{saving ? "Saving payment settings…" : "Save payment settings"}</Button>
       </Card>
     </div>
   );
